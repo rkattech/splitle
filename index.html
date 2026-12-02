@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Splitle — Daily 50/50 Slicing Game</title>
+  <meta name="description" content="Slice today's Easy, Medium, and Hard silhouettes into an exact 50/50 split in 3 tries. A new daily puzzle every day." />
+  <meta property="og:title" content="Splitle — Daily 50/50 Slicing Game" />
+  <meta property="og:description" content="Drag one straight line to split today's shapes into an exact 50.0% / 50.0% match. Play Easy, Medium, and Hard daily." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#F5F2EB" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='7' fill='%23F5F2EB' stroke='%231A1816' stroke-width='2'/%3E%3Cpath d='M21 7A10 10 0 0 0 7 21L21 7Z' fill='%23D95D39' transform='translate(-0.6,-0.6)'/%3E%3Cpath d='M21 7A10 10 0 0 1 7 21L21 7Z' fill='%232B5B6C' transform='translate(0.6,0.6)'/%3E%3Cline x1='5' y1='23' x2='23' y2='5' stroke='%231A1816' stroke-width='1.8' stroke-dasharray='2.5 2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #F5F2EB;
+      --card: #FFFFFF;
+      --ink: #1A1816;
+      --muted: #6B655E;
+      --border: #E5E0D5;
+      --terracotta: #D95D39;
+      --teal: #2B5B6C;
+      --gold: #C89B3C;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-variant-numeric: tabular-nums;
+      min-height: 100dvh;
+      overflow-y: auto;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .font-serif-display {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Centered shell with mobile safe-area bottom clearance */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 12px 16px calc(88px + env(safe-area-inset-bottom, 0px)) 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Uniform 32x32 header icon buttons */
+    .hdr-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid #DDD7C9;
+      background-color: #FFFFFF;
+      color: #1A1816;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .hdr-btn:hover {
+      background-color: #FAF8F4;
+      border-color: #C7C0B2;
+    }
+    .hdr-btn-dark {
+      background-color: #1A1816;
+      border-color: #1A1816;
+      color: #F5F2EB;
+    }
+    .hdr-btn-dark:hover {
+      background-color: #2E2A26;
+      border-color: #2E2A26;
+    }
+
+    /* Responsive viewport-aware square stage */
+    .stage-wrap {
+      width: min(100%, 420px, 44dvh);
+      aspect-ratio: 1 / 1;
+      min-height: 260px;
+      margin: 0 auto;
+      position: relative;
+      background-color: #FFFFFF;
+      border: 1.5px solid #1A1816;
+      border-radius: 16px;
+      box-shadow: 0 4px 0 rgba(26, 24, 22, 0.06);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stageCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: crosshair;
+    }
+
+    .modal-box {
+      max-height: 86dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-anim {
+      animation: modalIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes drawerIn {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+    .drawer-anim {
+      animation: drawerIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Zero-Overlap 2-Row Editorial Header -->
+    <header style="width: 100%;">
+      <!-- Row 1: Brand Emblem + Splitter Title | Uniform 32x32 Icon Buttons -->
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true" style="flex-shrink: 0;">
+            <rect x="0.75" y="0.75" width="26.5" height="26.5" rx="7" fill="#FFFFFF" stroke="#1A1816" stroke-width="1.5"/>
+            <path d="M21 7A10 10 0 0 0 7 21L21 7Z" fill="#D95D39" transform="translate(-0.6,-0.6)"/>
+            <path d="M21 7A10 10 0 0 1 7 21L21 7Z" fill="#2B5B6C" transform="translate(0.6,0.6)"/>
+            <line x1="5" y1="23" x2="23" y2="5" stroke="#1A1816" stroke-width="1.5" stroke-dasharray="2.4 2.4" stroke-linecap="round"/>
+          </svg>
+          <h1 class="font-serif-display" style="margin: 0; font-size: 21px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; flex-shrink: 0; color: #1A1816;">
+            Splitle
+          </h1>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+          <button id="btnHeaderShare" onclick="openSummaryModal()" class="hdr-btn hdr-btn-dark hidden" aria-label="Daily Share Card">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          </button>
+          <button onclick="openArchiveDrawer()" class="hdr-btn" aria-label="Puzzle Archive">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </button>
+          <button onclick="openInfoModal()" class="hdr-btn" aria-label="How to Play">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </button>
+          <button id="btnMute" onclick="toggleMute()" class="hdr-btn" aria-label="Toggle Sound">
+            <svg id="iconSoundOn" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <svg id="iconSoundOff" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9C958B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: #NNN · Mon D, YYYY | Streak: Xd + SVG Flame -->
+      <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #6B655E; margin-top: 6px; padding-bottom: 8px; border-bottom: 1px solid #E5E0D5;">
+        <div style="display: flex; align-items: center; gap: 6px; white-space: nowrap;">
+          <span id="dailyNumberPill" class="font-mono-num" style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background-color: #1A1816; color: #F5F2EB;">#1</span>
+          <span aria-hidden="true">·</span>
+          <span id="headerDateText" style="font-weight: 500;">Dec 2, 2026</span>
+        </div>
+        <div style="display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
+          <span>Streak:</span>
+          <strong id="headerStreak" class="font-mono-num" style="color: #D95D39; font-weight: 700;">0d</strong>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D95D39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2.5c0 0 6 5.5 6 11a6 6 0 1 1-12 0c0-2.5 1.3-4.7 2.8-6.2-.2 1.5.6 2.6 1.6 3-.4-2.5.4-5.5 1.6-7.8z"/>
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- Preview Date Banner -->
+    <section id="previewModeBanner" class="hidden bg-amber-100 border border-amber-300 text-amber-950 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="previewModeLabel" class="font-semibold truncate">Previewing Date</span>
+      </div>
+      <button onclick="resetToToday()" class="shrink-0 px-2 py-0.5 rounded-lg bg-amber-900 text-amber-50 font-bold text-[11px]">Today</button>
+    </section>
+
+    <!-- Pass & Challenge Banner -->
+    <section id="challengeBanner" class="hidden bg-[#2B5B6C] text-white rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="font-mono-num text-[10px] uppercase tracking-wider text-amber-200 font-bold">Pass &amp; Challenge</p>
+        <p id="challengeTargetText" class="text-xs font-semibold truncate">Beat 49.5% / 50.5% in 3 fresh cuts</p>
+      </div>
+      <button onclick="exitChallengeMode()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold">Exit</button>
+    </section>
+
+    <!-- Difficulty Switcher: [Easy] [Medium] [Hard] -->
+    <section class="bg-[#E8E3D8] p-1 rounded-2xl grid grid-cols-3 gap-1 border border-[#DDD7C9]" role="tablist" aria-label="Daily Difficulty">
+      <button id="tab-Easy" onclick="selectTier('Easy')" class="py-1.5 px-1 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 bg-white text-[#1A1816] shadow-xs">
+        <span>Easy</span>
+        <span id="badge-Easy" class="inline-flex items-center justify-center gap-1 font-mono-num text-[10px] leading-none"></span>
+      </button>
+      <button id="tab-Medium" onclick="selectTier('Medium')" class="py-1.5 px-1 rounded-xl text-xs font-semibold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[#6B655E]">
+        <span>Medium</span>
+        <span id="badge-Medium" class="inline-flex items-center justify-center gap-1 font-mono-num text-[10px] leading-none"></span>
+      </button>
+      <button id="tab-Hard" onclick="selectTier('Hard')" class="py-1.5 px-1 rounded-xl text-xs font-semibold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[#6B655E]">
+        <span>Hard</span>
+        <span id="badge-Hard" class="inline-flex items-center justify-center gap-1 font-mono-num text-[10px] leading-none"></span>
+      </button>
+    </section>
+
+    <!-- Compact Shape Header Bar -->
+    <section class="flex items-center justify-between gap-2 bg-white rounded-2xl px-3.5 py-2.5 border border-[#E5E0D5]">
+      <div class="min-w-0 flex-1">
+        <h2 id="shapeTitle" class="font-serif-display text-base font-bold text-[#1A1816] leading-tight truncate">Pizza Slice</h2>
+        <p id="statusHint" class="text-[11px] font-medium text-[#6B655E] leading-snug truncate mt-0.5">Drag one straight line to split 50 / 50</p>
+      </div>
+      <div class="text-right shrink-0 pl-3 border-l border-[#E5E0D5]">
+        <p class="text-[9px] uppercase tracking-wider font-bold text-[#6B655E]">Best Split</p>
+        <p id="bestSplitReadout" class="font-mono-num text-xs sm:text-sm font-bold text-[#1A1816] mt-0.5 whitespace-nowrap">—</p>
+      </div>
+    </section>
+
+    <!-- Interactive Square Stage -->
+    <section class="w-full">
+      <div id="stageWrap" class="stage-wrap">
+        <canvas id="stageCanvas" width="360" height="360"></canvas>
+
+        <!-- Forgiveness Pill -->
+        <div id="canvasHintPill" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#1A1816]/90 text-[#F5F2EB] text-[11px] font-semibold opacity-0 transition-opacity duration-200 whitespace-nowrap">
+          Slice through the shape
+        </div>
+
+        <!-- Quick Next Cut Pill -->
+        <button id="btnQuickNextCut" onclick="prepareNextCut()" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-[#1A1816] text-[#F5F2EB] text-[11px] font-bold shadow-md items-center gap-1.5 whitespace-nowrap">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+          <span>Next Cut (or drag)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Auto-Advance Countdown Bar -->
+    <section id="autoAdvanceBar" class="hidden bg-[#1A1816] text-[#F5F2EB] rounded-2xl overflow-hidden shadow-sm">
+      <div class="px-3.5 py-2 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p id="autoAdvanceTitle" class="text-xs font-bold truncate">Easy Complete · Next: Medium</p>
+          <p id="autoAdvanceSub" class="font-mono-num text-[10px] text-stone-400">Advancing automatically...</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnAutoPause" onclick="toggleAutoAdvancePause()" class="px-2.5 py-1.5 rounded-lg bg-stone-800 text-stone-200 text-xs font-semibold inline-flex items-center gap-1">
+            <span id="autoPauseIcon"></span>
+            <span id="autoPauseLabel">Pause</span>
+          </button>
+          <button onclick="executeAutoAdvanceNow()" class="px-3 py-1.5 rounded-lg bg-[#D95D39] text-white text-xs font-bold inline-flex items-center gap-1">
+            <span id="autoNextLabel">Next</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="w-full h-1 bg-stone-800">
+        <div id="autoAdvanceFill" class="h-full bg-[#D95D39] w-0"></div>
+      </div>
+    </section>
+
+    <!-- Cut History Row (CUT 1 / CUT 2 / CUT 3) -->
+    <section class="grid grid-cols-3 gap-2">
+      <div id="chip-0" class="bg-white rounded-xl py-2 px-1 border border-[#E5E0D5] text-center">
+        <p class="font-mono-num text-[9px] uppercase font-bold text-[#6B655E]">Cut 1</p>
+        <p id="chipVal-0" class="font-mono-num text-xs font-bold text-[#A8A29E] mt-0.5 whitespace-nowrap">—</p>
+      </div>
+      <div id="chip-1" class="bg-white rounded-xl py-2 px-1 border border-[#E5E0D5] text-center">
+        <p class="font-mono-num text-[9px] uppercase font-bold text-[#6B655E]">Cut 2</p>
+        <p id="chipVal-1" class="font-mono-num text-xs font-bold text-[#A8A29E] mt-0.5 whitespace-nowrap">—</p>
+      </div>
+      <div id="chip-2" class="bg-white rounded-xl py-2 px-1 border border-[#E5E0D5] text-center">
+        <p class="font-mono-num text-[9px] uppercase font-bold text-[#6B655E]">Cut 3</p>
+        <p id="chipVal-2" class="font-mono-num text-xs font-bold text-[#A8A29E] mt-0.5 whitespace-nowrap">—</p>
+      </div>
+    </section>
+
+    <!-- Post-Tier Action Panel -->
+    <section id="tierActionPanel" class="hidden bg-white rounded-2xl p-3 border border-[#E5E0D5] space-y-2.5">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="tierMedalSlot" class="w-9 h-9 rounded-xl bg-[#F5F2EB] border border-[#E5E0D5] flex items-center justify-center shrink-0"></div>
+          <div class="min-w-0">
+            <span id="tierRankBadge" class="font-mono-num text-[11px] font-bold uppercase tracking-wider text-[#C89B3C]">Bullseye</span>
+            <p id="tierSummaryLine" class="font-mono-num text-xs font-bold text-[#1A1816] mt-0.5 whitespace-nowrap">49.7% / 50.3% (±0.3%)</p>
+          </div>
+        </div>
+        <button id="btnToggle5050" onclick="toggleSolution5050()" class="shrink-0 px-3 py-2 rounded-xl border border-[#D6D0C4] bg-[#F5F2EB] hover:bg-stone-200/70 text-[#1A1816] text-xs font-bold flex items-center gap-1.5">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C89B3C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="btnToggle5050Text">See 50/50 Cut</span>
+        </button>
+      </div>
+
+      <div id="challengeVerdict" class="hidden rounded-xl px-3 py-2 bg-[#F5F2EB] border border-[#E5E0D5] text-xs font-bold text-[#1A1816]"></div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="startChallengeMode()" class="py-2.5 px-3 rounded-xl bg-[#2B5B6C] hover:bg-[#224A58] text-white font-bold text-xs flex items-center justify-center gap-1.5">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          <span>Pass &amp; Challenge</span>
+        </button>
+        <button onclick="openSummaryModal()" class="py-2.5 px-3 rounded-xl bg-[#1A1816] hover:bg-stone-800 text-[#F5F2EB] font-bold text-xs flex items-center justify-center gap-1.5">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span>Share Results</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-[#1A1816] text-[#F5F2EB] text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap">
+    Copied!
+  </div>
+
+  <!-- Daily Summary & Visual Share Card Modal -->
+  <div id="summaryModal" class="fixed inset-0 bg-[#1A1816]/60 hidden items-center justify-center p-4 z-40" onclick="if(event.target===this) closeSummaryModal()">
+    <div class="modal-anim modal-box bg-[#F5F2EB] w-full max-w-[400px] rounded-3xl border-2 border-[#1A1816] shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E0D5] flex items-center justify-between bg-white shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="font-mono-num text-[10px] font-bold uppercase tracking-widest text-[#6B655E]">Splitle Summary</span>
+          <span class="text-[#D6D0C4]">·</span>
+          <span class="font-mono-num text-[11px] font-bold text-[#1A1816]">Next in <span id="sumCountdown">00:00:00</span></span>
+        </div>
+        <button onclick="closeSummaryModal()" aria-label="Close" class="w-7 h-7 rounded-full hover:bg-stone-200 text-[#6B655E] flex items-center justify-center text-lg">&times;</button>
+      </div>
+
+      <div class="p-4 space-y-3">
+        <div class="bg-white rounded-2xl border border-[#E5E0D5] p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-[#EFECE4] pb-2.5">
+            <div>
+              <h2 class="font-serif-display text-lg font-bold text-[#1A1816] leading-none">Splitle <span id="sumDayNum" class="font-mono-num text-sm text-[#6B655E]">#1</span></h2>
+              <p id="sumDateStr" class="font-mono-num text-[10px] text-[#6B655E] mt-1">DEC 2, 2026</p>
+            </div>
+            <div class="text-right">
+              <p class="font-mono-num text-[9px] uppercase font-bold text-[#6B655E]">Avg Error</p>
+              <p id="sumAvgError" class="font-mono-num text-sm font-bold text-[#1A1816]">—</p>
+            </div>
+          </div>
+          <div id="sumBarsContainer" class="space-y-3"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="copyTypographicSummary()" class="py-2.5 px-3 rounded-xl bg-white hover:bg-stone-100 border border-[#D6D0C4] text-[#1A1816] font-bold text-xs flex items-center justify-center gap-1.5">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy Text</span>
+          </button>
+          <button onclick="downloadShareCardPNG()" class="py-2.5 px-3 rounded-xl bg-[#1A1816] hover:bg-stone-800 text-[#F5F2EB] font-bold text-xs flex items-center justify-center gap-1.5">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Download Image</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div id="infoModal" class="fixed inset-0 bg-[#1A1816]/55 hidden items-center justify-center p-4 z-50" onclick="if(event.target===this) closeInfoModal()">
+    <div class="modal-anim modal-box bg-white w-full max-w-sm rounded-3xl border-2 border-[#1A1816] shadow-2xl p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-serif-display text-xl font-bold text-[#1A1816]">How to Play Splitle</h2>
+        <button onclick="closeInfoModal()" class="w-8 h-8 rounded-full hover:bg-stone-100 text-[#6B655E] flex items-center justify-center text-lg">&times;</button>
+      </div>
+      <div class="space-y-2.5 text-xs sm:text-sm text-[#57534E] leading-relaxed">
+        <p>Drag <strong>one straight line</strong> across the silhouette to slice it into an exact <strong>50.0% / 50.0%</strong> split.</p>
+        <p>You get <strong>3 cuts</strong> per shape. Your previous cuts appear as faint dashed guides on Cuts 2 and 3 so you can dial in your aim.</p>
+        <p>Complete <strong>Easy</strong>, <strong>Medium</strong>, and <strong>Hard</strong> each day to build your streak and unlock your daily Splitle Share Card.</p>
+      </div>
+      <button onclick="closeInfoModal()" class="mt-5 w-full py-2.5 rounded-xl bg-[#1A1816] hover:bg-stone-800 text-white font-bold text-sm">
+        Back to Splitle
+      </button>
+    </div>
+  </div>
+
+  <!-- Splitle+ Archive Drawer -->
+  <div id="archiveDrawer" class="fixed inset-0 bg-[#1A1816]/45 hidden justify-end z-40" onclick="if(event.target===this) closeArchiveDrawer()">
+    <div class="drawer-anim bg-[#F5F2EB] w-full max-w-sm max-h-[100dvh] h-[100dvh] border-l-2 border-[#1A1816] shadow-2xl flex flex-col">
+      <div class="p-4 border-b border-[#E5E0D5] flex items-center justify-between bg-white shrink-0">
+        <div>
+          <h2 class="font-serif-display text-lg font-bold text-[#1A1816]">Splitle Archive</h2>
+          <p class="text-[11px] text-[#6B655E]">405 recognizable silhouettes · 135 per tier</p>
+        </div>
+        <button onclick="closeArchiveDrawer()" aria-label="Close" class="w-8 h-8 rounded-full hover:bg-stone-100 text-[#6B655E] flex items-center justify-center text-lg">&times;</button>
+      </div>
+
+      <!-- Splitle+ Paywall Card -->
+      <div id="paywallCard" class="m-3 mb-1 p-3.5 rounded-2xl bg-[#1A1816] text-[#F5F2EB] flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="font-mono-num text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#D95D39] text-white">Splitle+</span>
+            <h3 class="text-xs font-extrabold truncate">Splitle+ Archive Pass</h3>
+          </div>
+          <p class="text-[11px] text-stone-300 mt-0.5 leading-snug">Unlock past days &amp; all 405 silhouettes</p>
+        </div>
+        <button onclick="openPaywallModal()" class="shrink-0 px-3 py-1.5 rounded-xl bg-[#F5F2EB] text-[#1A1816] font-bold text-xs">Unlock</button>
+      </div>
+
+      <div id="unlockedBanner" class="hidden m-3 mb-1 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 shrink-0">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Splitle+ Unlocked (Preview)</span>
+        </span>
+        <button onclick="openPaywallModal()" class="text-[11px] font-semibold text-[#6B655E] underline">Manage</button>
+      </div>
+
+      <div class="px-3 pt-2 grid grid-cols-2 gap-1.5 shrink-0">
+        <button id="archTabDays" onclick="setArchiveTab('days')" class="py-1.5 rounded-xl text-xs font-bold bg-white text-[#1A1816] border border-[#E5E0D5]">Past Days</button>
+        <button id="archTabShapes" onclick="setArchiveTab('shapes')" class="py-1.5 rounded-xl text-xs font-semibold text-[#6B655E] border border-transparent">405 Shapes</button>
+      </div>
+
+      <!-- Search & Tier Filter Bar (shown on 405 Shapes tab) -->
+      <div id="catalogControls" class="hidden px-3 pt-2 space-y-1.5 shrink-0">
+        <input id="catalogSearch" type="text" oninput="renderArchiveDrawer()" placeholder="Search 405 silhouettes..." class="w-full px-3 py-1.5 rounded-xl bg-white border border-[#E5E0D5] text-xs font-medium text-[#1A1816] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#1A1816]" />
+        <div class="grid grid-cols-4 gap-1">
+          <button id="catFilter-All" onclick="setCatalogFilter('All')" class="py-1 rounded-lg text-[10px] font-bold bg-[#1A1816] text-[#F5F2EB]">All</button>
+          <button id="catFilter-Easy" onclick="setCatalogFilter('Easy')" class="py-1 rounded-lg text-[10px] font-semibold bg-white text-[#6B655E] border border-[#E5E0D5]">Easy</button>
+          <button id="catFilter-Medium" onclick="setCatalogFilter('Medium')" class="py-1 rounded-lg text-[10px] font-semibold bg-white text-[#6B655E] border border-[#E5E0D5]">Medium</button>
+          <button id="catFilter-Hard" onclick="setCatalogFilter('Hard')" class="py-1 rounded-lg text-[10px] font-semibold bg-white text-[#6B655E] border border-[#E5E0D5]">Hard</button>
+        </div>
+      </div>
+
+      <div id="archiveList" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+
+      <!-- Date Preview Controls -->
+      <div class="p-3 border-t border-[#E5E0D5] bg-white space-y-2 shrink-0">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#6B655E]">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Date Preview</span>
+          </span>
+          <span id="drawerPreviewDate" class="font-mono-num text-[11px] font-bold text-[#1A1816]">2026-12-02</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="shiftPreviewDay(-1)" class="py-1.5 px-2 rounded-xl bg-[#F5F2EB] border border-[#E5E0D5] text-xs font-bold text-[#1A1816] inline-flex items-center justify-center gap-1">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Prev</span>
+          </button>
+          <button onclick="resetToToday()" class="py-1.5 px-2 rounded-xl bg-[#1A1816] text-xs font-bold text-[#F5F2EB]">Today</button>
+          <button onclick="shiftPreviewDay(1)" class="py-1.5 px-2 rounded-xl bg-[#F5F2EB] border border-[#E5E0D5] text-xs font-bold text-[#1A1816] inline-flex items-center justify-center gap-1">
+            <span>Next</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paywall Placeholder Modal -->
+  <div id="paywallModal" class="fixed inset-0 bg-[#1A1816]/60 hidden items-center justify-center p-4 z-50" onclick="if(event.target===this) closePaywallModal()">
+    <div class="modal-anim modal-box bg-white w-full max-w-sm rounded-3xl border-2 border-[#1A1816] shadow-2xl p-6 text-center">
+      <div class="w-11 h-11 rounded-2xl bg-[#1A1816] text-[#D95D39] flex items-center justify-center mx-auto mb-3">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h2 class="font-serif-display text-xl font-bold text-[#1A1816]">Splitle+ Archive Pass</h2>
+      <p class="text-xs sm:text-sm text-[#6B655E] mt-2 leading-relaxed">
+        Stripe Checkout coming soon <span class="font-mono-num text-[11px]">(placeholder)</span>.
+      </p>
+      <p class="text-xs text-[#6B655E] mt-1">
+        Unlock past calendar days and unlimited practice across all 405 recognizable Splitle silhouettes.
+      </p>
+      <button onclick="closePaywallModal()" class="mt-5 w-full py-2.5 rounded-xl bg-[#1A1816] text-white font-bold text-sm">Got It</button>
+      <div class="mt-4 pt-3 border-t border-[#E5E0D5]">
+        <button onclick="toggleDevUnlock()" id="btnDevUnlock" class="text-[11px] font-medium text-[#6B655E] hover:text-[#1A1816] underline underline-offset-2">
+          Developer Preview: Toggle Unlock
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SANDBOX-SAFE STORAGE (In-memory fallback for iOS WebView)
+    // =========================================================================
+    const STORAGE_KEY = 'splitle_v1_state';
+    const memStore = {};
+
+    function safeStorageGet(key) {
+      try {
+        const val = window.localStorage.getItem(key);
+        return val !== null ? val : (memStore[key] || null);
+      } catch (e) {
+        return memStore[key] || null;
+      }
+    }
+
+    function safeStorageSet(key, val) {
+      memStore[key] = val;
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (e) {}
+    }
+
+    function loadData() {
+      try {
+        const raw = safeStorageGet(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveData(obj) {
+      try {
+        safeStorageSet(STORAGE_KEY, JSON.stringify(obj));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. CUSTOM INLINE SVG ICONS & MEDALS (ZERO UNICODE EMOJIS)
+    // =========================================================================
+    const SVG_ICONS = {
+      pause: '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+      play:  '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+      lock:  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+      chevR: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>'
+    };
+
+    function getMedalMeta(dev) {
+      if (dev <= 0.05) return { key: 'BULLSEYE', label: 'BULLSEYE 50/50', color: '#C89B3C', glyph: '◎', perfect: true };
+      if (dev <= 0.5)  return { key: 'GOLD',     label: 'GOLD RIBBON',    color: '#1F6E5C', glyph: '★', perfect: false };
+      if (dev <= 1.5)  return { key: 'SILVER',   label: 'SILVER CUT',     color: '#3F7D58', glyph: '◆', perfect: false };
+      if (dev <= 3.5)  return { key: 'BRONZE',   label: 'BRONZE SPLIT',   color: '#D95D39', glyph: '▲', perfect: false };
+      return                  { key: 'CROSS',    label: 'OFF MARK',       color: '#6B655E', glyph: '×', perfect: false };
+    }
+
+    function getMedalSVG(key, size) {
+      const s = size || 18;
+      if (key === 'BULLSEYE') {
+        return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#C89B3C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="#C89B3C"/></svg>';
+      }
+      if (key === 'GOLD') {
+        return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#1F6E5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5"/></svg>';
+      }
+      if (key === 'SILVER') {
+        return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#3F7D58" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>';
+      }
+      if (key === 'BRONZE') {
+        return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#D95D39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 21 20 3 20 12 3"/></svg>';
+      }
+      return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="#6B655E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    }
+
+    // =========================================================================
+    // 3. SYNTHESIZED WEB AUDIO (Snip, Chime, Fanfare, Tick)
+    // =========================================================================
+    let audioCtx = null;
+    let isMuted = false;
+
+    function getAudioCtx() {
+      if (isMuted) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+      return audioCtx;
+    }
+
+    function playTone(freq, dur, type, vol, endFreq) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + dur);
+        gain.gain.setValueAtTime(vol || 0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function playScissorSnip() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const len = Math.floor(ctx.sampleRate * 0.1);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(2600, ctx.currentTime);
+        filt.frequency.exponentialRampToValueAtTime(1100, ctx.currentTime + 0.1);
+        filt.Q.value = 1.8;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.13, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        src.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+        src.start();
+        setTimeout(function() { playTone(220, 0.07, 'sine', 0.05, 130); }, 55);
+      } catch (e) {}
+    }
+
+    const SFX = {
+      tick: function() { playTone(460, 0.03, 'triangle', 0.035, 340); },
+      slice: function() { playScissorSnip(); },
+      chime: function() {
+        [523.25, 659.25, 783.99].forEach(function(f, i) {
+          setTimeout(function() { playTone(f, 0.2, 'triangle', 0.06); }, i * 70);
+        });
+      },
+      fanfare: function() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function(f, i) {
+          setTimeout(function() { playTone(f, 0.26, 'sine', 0.07); }, i * 75);
+        });
+      }
+    };
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.getElementById('iconSoundOn').classList.toggle('hidden', isMuted);
+      document.getElementById('iconSoundOff').classList.toggle('hidden', !isMuted);
+    }
+
+    // =========================================================================
+    // 4. PURE CANVAS 2D SHAPE DSL + 405 RECOGNIZABLE SILHOUETTES
+    //    Supports: P (smooth poly), L (sharp poly), E (ellipse), R (roundRect),
+    //    C (arc/crescent), SUB (destination-out cutout). Auto-normalized to [10..90].
+    // =========================================================================
+    function drawDSLOp(c, op) {
+      const t = op[0];
+      if (t === 'SUB') {
+        c.save();
+        c.globalCompositeOperation = 'destination-out';
+        drawDSLOp(c, op[1]);
+        c.restore();
+        return;
+      }
+      if (t === 'P' || t === 'L') {
+        const pts = op[1];
+        if (!pts || pts.length < 6) return;
+        const n = pts.length / 2;
+        c.beginPath();
+        if (t === 'P') {
+          const lx = pts[(n - 1) * 2], ly = pts[(n - 1) * 2 + 1];
+          const fx = pts[0], fy = pts[1];
+          c.moveTo((lx + fx) * 0.5, (ly + fy) * 0.5);
+          for (let i = 0; i < n; i++) {
+            const cx = pts[i * 2], cy = pts[i * 2 + 1];
+            const nx = pts[((i + 1) % n) * 2], ny = pts[((i + 1) % n) * 2 + 1];
+            c.quadraticCurveTo(cx, cy, (cx + nx) * 0.5, (cy + ny) * 0.5);
+          }
+        } else {
+          c.moveTo(pts[0], pts[1]);
+          for (let i = 1; i < n; i++) c.lineTo(pts[i * 2], pts[i * 2 + 1]);
+        }
+        c.closePath();
+        c.fill();
+        return;
+      }
+      if (t === 'E') {
+        c.save();
+        c.translate(op[1], op[2]);
+        if (op[5]) c.rotate(op[5]);
+        c.beginPath();
+        c.ellipse(0, 0, Math.abs(op[3]), Math.abs(op[4]), 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+        return;
+      }
+      if (t === 'R') {
+        const x = op[1], y = op[2], w = op[3], h = op[4], r = op[5] || 0, rot = op[6] || 0;
+        c.save();
+        if (rot) {
+          c.translate(x + w / 2, y + h / 2);
+          c.rotate(rot);
+          roundRectPath(c, -w / 2, -h / 2, w, h, Math.min(r, w / 2, h / 2));
+        } else {
+          roundRectPath(c, x, y, w, h, Math.min(r, w / 2, h / 2));
+        }
+        c.fill();
+        c.restore();
+        return;
+      }
+      if (t === 'C') {
+        c.beginPath();
+        c.arc(op[1], op[2], op[3], op[4], op[5], !!op[6]);
+        c.closePath();
+        c.fill();
+      }
+    }
+
+    function transformOps(ops, sx, sy, rot, flipX) {
+      return { ops: ops, sx: sx || 1, sy: sy || 1, rot: rot || 0, flipX: !!flipX };
+    }
+
+    // Core handcrafted silhouettes (compound shapes with handles, cutouts, appendages)
+    const ARCHETYPES = {
+      // --- FOOD & DRINK ---
+      pizza:     [['L',[50,10, 86,80, 72,87, 50,90, 28,87, 14,80]]],
+      mug:       [['R',18,22,48,62,8],['E',68,52,18,18],['SUB',['E',68,52,10,10]]],
+      wine:      [['P',[32,16, 68,16, 66,42, 54,54, 46,54, 34,42]],['R',47,52,6,28,2],['E',50,82,20,5]],
+      martini:   [['L',[16,18, 84,18, 53,54, 47,54]],['R',47,52,6,28,2],['E',50,82,20,5]],
+      teapot:    [['E',48,58,28,24],['E',48,30,12,6],['E',48,22,6,5],['L',[72,54, 90,34, 86,46, 74,64]],['E',22,56,14,14],['SUB',['E',22,56,7,7]]],
+      pear:      [['P',[50,12, 56,16, 54,26, 64,34, 70,48, 76,66, 72,82, 50,89, 28,82, 24,66, 30,48, 36,34, 46,26, 44,16]]],
+      apple:     [['P',[50,26, 64,18, 80,26, 84,48, 76,74, 62,86, 50,82, 38,86, 24,74, 16,48, 20,26, 36,18]],['R',48,10,5,16,2,0.18]],
+      appleBite: [['P',[50,26, 64,18, 80,26, 84,48, 76,74, 62,86, 50,82, 38,86, 24,74, 16,48, 20,26, 36,18]],['R',48,10,5,16,2,0.18],['SUB',['E',82,48,14,15]]],
+      banana:    [['P',[24,74, 40,84, 64,78, 82,58, 86,32, 76,16, 72,24, 72,44, 58,62, 38,68]]],
+      strawberry:[['P',[50,24, 74,26, 82,46, 72,70, 50,88, 28,70, 18,46, 26,26]],['L',[36,24, 50,12, 64,24, 56,28, 50,20, 44,28]]],
+      pineapple: [['E',50,62,24,26],['L',[50,10, 58,28, 72,18, 62,36, 76,34, 58,42, 42,42, 24,34, 38,36, 28,18, 42,28]]],
+      carrot:    [['P',[40,26, 60,26, 56,58, 50,90, 44,58]],['L',[50,26, 36,12, 46,18, 50,10, 54,18, 64,12]]],
+      chili:     [['P',[32,24, 54,28, 72,46, 80,70, 74,84, 58,76, 46,56, 30,42]],['R',24,14,12,6,3,-0.6]],
+      mushroom:  [['C',50,52,36,Math.PI,0],['R',38,50,24,36,8]],
+      avocado:   [['P',[50,12, 64,22, 72,44, 76,68, 66,86, 50,90, 34,86, 24,68, 28,44, 36,22]],['SUB',['E',50,64,11,13]]],
+      pumpkin:   [['E',50,58,34,26],['E',34,58,18,24],['E',66,58,18,24],['R',46,18,8,18,3,0.12]],
+      watermelon:[['C',50,42,38,0,Math.PI]],
+      cherry:    [['E',32,72,16,16],['E',68,74,16,16],['L',[32,58, 48,18, 54,18, 68,60, 62,60, 50,26, 38,58]]],
+      acorn:     [['C',50,44,30,Math.PI,0],['P',[24,44, 76,44, 72,66, 50,88, 28,66]],['R',47,8,6,12,2]],
+      pretzel:   [['E',50,54,34,28],['SUB',['E',35,44,9,8]],['SUB',['E',65,44,9,8]],['SUB',['E',50,64,10,7]]],
+      croissant: [['P',[14,64, 24,36, 50,22, 76,36, 86,64, 70,74, 62,56, 50,52, 38,56, 30,74]]],
+      drumstick: [['E',38,40,22,26,-0.4],['R',46,48,34,12,5,0.75],['E',78,76,8,8],['E',70,82,8,8]],
+      taco:      [['C',50,70,38,Math.PI,0],['R',12,68,76,8,4]],
+      donut:     [['E',50,50,36,36],['SUB',['E',50,50,14,14]]],
+      popsicle:  [['R',28,12,44,54,18],['R',44,64,12,26,5]],
+      cone:      [['E',50,34,22,20],['E',36,42,14,13],['E',64,42,14,13],['L',[28,46, 72,46, 50,90]]],
+      candycane: [['R',32,34,14,54,7],['E',52,34,26,24],['SUB',['E',52,34,12,12]],['SUB',['R',46,34,36,40,0]]],
+      cupcake:   [['P',[50,14, 66,26, 78,40, 74,54, 26,54, 22,40, 34,26]],['L',[28,54, 72,54, 64,86, 36,86]]],
+      cake:      [['R',18,46,64,38,6],['R',28,28,44,20,4],['R',47,12,6,18,2]],
+      cheese:    [['L',[14,76, 86,76, 86,38, 14,52]],['SUB',['E',42,64,6,6]],['SUB',['E',66,56,7,7]]],
+      fishbone:  [['L',[12,50, 30,30, 30,70]],['R',28,47,46,6,2],['L',[72,50, 88,34, 88,66]],['R',42,32,5,36,2],['R',54,34,5,32,2],['R',64,38,5,24,2]],
+      pan:       [['E',38,50,26,26],['R',60,45,30,10,5]],
+      cleaver:   [['R',14,22,52,44,4],['R',62,48,26,12,5],['SUB',['E',24,32,4,4]]],
+      whisk:     [['R',44,58,12,30,5],['E',50,34,20,26],['SUB',['E',50,34,11,17]]],
+      spoon:     [['E',50,28,16,20],['R',46,44,8,44,4]],
+      fork:      [['R',36,12,5,26,2],['R',47,12,6,26,2],['R',59,12,5,26,2],['R',36,32,28,12,4],['R',46,42,8,46,4]],
+      knife:     [['L',[42,12, 60,18, 60,54, 42,54]],['R',44,54,12,34,4]],
+      bottle:    [['R',42,10,16,24,3],['P',[42,32, 58,32, 68,46, 68,88, 32,88, 32,46]]],
+      milkCarton:[['R',28,36,44,52,4],['L',[28,36, 50,16, 72,36]],['R',42,12,16,8,2]],
+      // --- ANIMALS ---
+      duck:      [['P',[62,18, 76,24, 78,34, 88,37, 77,43, 69,49, 75,62, 72,78, 56,84, 30,83, 18,73, 14,55, 24,49, 38,53, 49,47, 48,32, 53,22]]],
+      cat:       [['P',[37,16, 44,25, 53,25, 60,16, 62,31, 60,44, 66,60, 66,74, 77,70, 80,56, 85,58, 82,76, 66,84, 31,84, 33,57, 35,42, 34,29]]],
+      dog:       [['L',[20,42, 34,24, 42,24, 46,34, 72,34, 82,24, 84,32, 76,46, 76,82, 68,82, 68,58, 38,58, 38,82, 30,82, 30,54, 18,48]]],
+      dachshund: [['R',26,42,48,18,8],['E',22,38,12,9],['R',24,40,8,14,4],['R',30,56,8,18,3],['R',64,56,8,18,3],['L',[72,46, 88,36, 86,44, 74,52]]],
+      whale:     [['P',[46,24, 36,20, 43,33, 26,40, 15,56, 19,73, 38,80, 62,76, 78,62, 88,60, 82,52, 87,42, 75,49, 63,56, 58,38, 51,33, 58,20]]],
+      shark:     [['P',[12,56, 30,44, 46,42, 54,22, 60,42, 78,48, 90,34, 84,54, 90,72, 74,60, 52,64, 32,64]]],
+      fish:      [['E',44,50,28,20],['L',[68,50, 88,28, 88,72]],['L',[40,32, 54,18, 58,34]]],
+      seahorse:  [['P',[53,15, 65,20, 66,28, 77,32, 64,35, 65,46, 70,58, 62,72, 59,82, 67,85, 55,89, 47,77, 51,63, 42,50, 36,41, 43,35, 46,23]]],
+      octopus:   [['P',[50,14, 67,20, 72,38, 64,52, 84,64, 78,74, 62,64, 68,84, 58,86, 52,68, 48,68, 42,86, 32,84, 38,64, 22,74, 16,64, 36,52, 28,38, 33,20]]],
+      turtle:    [['E',50,52,24,20],['E',50,24,9,10],['E',26,38,12,6,-0.5],['E',74,38,12,6,0.5],['E',28,68,10,6,0.5],['E',72,68,10,6,-0.5]],
+      penguin:   [['E',50,56,22,30],['E',50,24,14,14],['L',[62,22, 74,26, 62,30]],['E',26,56,8,18,0.25],['E',74,56,8,18,-0.25]],
+      owl:       [['E',50,54,26,32],['L',[28,28, 34,14, 44,24]],['L',[72,28, 66,14, 56,24]],['SUB',['E',40,42,5,5]],['SUB',['E',60,42,5,5]]],
+      bird:      [['P',[14,56, 34,42, 48,20, 56,42, 78,36, 88,44, 72,56, 56,66, 36,68]]],
+      flamingo:  [['L',[56,15, 65,18, 72,28, 68,33, 61,28, 59,46, 68,54, 64,66, 54,68, 54,88, 49,88, 49,68, 38,75, 48,75, 48,79, 33,79, 44,66, 32,58, 36,46, 52,44, 52,24]]],
+      rooster:   [['L',[64,16, 70,22, 76,18, 76,28, 84,32, 75,36, 72,48, 78,62, 64,72, 56,74, 58,86, 64,86, 52,86, 50,74, 42,74, 38,86, 44,86, 32,86, 36,70, 22,64, 14,44, 26,48, 18,32, 34,42, 44,44, 58,34, 58,22]]],
+      trex:      [['L',[63,16, 84,18, 85,26, 74,28, 83,31, 80,36, 67,35, 65,42, 73,45, 71,49, 63,46, 60,55, 64,69, 68,82, 73,84, 73,87, 59,87, 57,73, 51,67, 45,82, 50,85, 49,87, 37,87, 41,65, 29,58, 14,49, 15,45, 35,48, 47,43, 56,31, 57,21]]],
+      bronto:    [['P',[14,72, 34,54, 54,50, 68,18, 82,16, 80,24, 72,26, 66,58, 66,84, 58,84, 56,66, 44,66, 42,84, 34,84, 34,66]]],
+      giraffe:   [['L',[63,13, 66,13, 67,20, 71,14, 73,16, 70,22, 78,25, 77,30, 68,30, 59,52, 56,64, 58,87, 53,87, 51,67, 46,67, 45,87, 41,87, 40,65, 34,66, 34,87, 29,87, 29,65, 24,71, 22,69, 26,59, 35,51, 47,51, 61,27, 59,22]]],
+      elephant:  [['E',46,48,26,22],['E',68,42,16,18],['R',76,48,8,30,4],['R',26,60,12,24,4],['R',52,60,12,24,4],['E',54,42,12,16]],
+      kangaroo:  [['L',[66,18, 72,14, 74,22, 82,26, 74,32, 68,42, 76,48, 70,54, 62,48, 64,64, 70,82, 78,84, 78,88, 58,88, 54,72, 44,72, 22,86, 14,82, 38,60, 48,46, 60,30]]],
+      bear:      [['E',48,54,28,20],['E',74,40,14,13],['E',68,28,5,5],['E',78,28,5,5],['R',24,62,12,22,5],['R',56,62,12,22,5]],
+      rabbit:    [['E',48,64,22,20],['E',60,42,13,12],['E',54,20,5,14,-0.15],['E',64,20,5,14,0.15],['E',26,70,7,7]],
+      deer:      [['L',[26,50, 62,46, 68,26, 78,24, 78,32, 68,36, 68,84, 62,84, 60,60, 34,60, 32,84, 26,84]],['L',[68,26, 60,12, 64,12, 70,22, 76,12, 80,12, 72,26]]],
+      bat:       [['L',[50,36, 64,22, 88,36, 76,58, 66,52, 58,64, 50,58, 42,64, 34,52, 24,58, 12,36, 36,22]]],
+      butterfly: [['E',32,36,18,20,-0.4],['E',68,36,18,20,0.4],['E',34,64,14,16,0.3],['E',66,64,14,16,-0.3],['R',47,24,6,52,3]],
+      snail:     [['E',44,48,22,22],['R',22,64,62,14,7],['R',72,48,4,18,2,-0.2],['R',80,48,4,18,2,0.2]],
+      frog:      [['E',50,58,26,20],['E',36,36,9,9],['E',64,36,9,9],['E',24,72,12,8,-0.3],['E',76,72,12,8,0.3]],
+      horse:     [['L',[22,46, 56,42, 66,18, 82,24, 78,32, 66,34, 64,54, 68,84, 62,84, 58,60, 34,60, 30,84, 24,84, 26,58, 14,64, 16,52]]],
+      crab:      [['E',50,56,24,16],['C',22,34,12,0.4,5.4],['C',78,34,12,3.5,8.5],['R',20,56,14,5,2,-0.3],['R',66,56,14,5,2,0.3],['R',22,66,14,5,2,-0.6],['R',64,66,14,5,2,0.6]],
+      stingray:  [['P',[50,14, 84,48, 56,64, 52,90, 48,90, 44,64, 16,48]]],
+      jellyfish: [['C',50,44,30,Math.PI,0],['R',28,44,5,38,2],['R',40,44,5,42,2],['R',54,44,5,40,2],['R',66,44,5,36,2]],
+      // --- EVERYDAY, CLOTHING & TOOLS ---
+      umbrella:  [['C',50,48,38,Math.PI,0],['R',47,46,6,34,2],['E',42,80,10,8],['SUB',['E',42,80,4,4]],['SUB',['R',30,70,18,12,0]]],
+      boot:      [['L',[26,16, 56,16, 54,54, 62,61, 80,65, 86,74, 84,84, 24,84, 24,72]]],
+      heel:      [['L',[18,24, 34,28, 56,66, 86,72, 84,82, 48,80, 30,52, 26,82, 18,82]]],
+      sneaker:   [['P',[16,52, 32,38, 48,46, 78,52, 86,66, 84,78, 16,78]]],
+      tshirt:    [['L',[34,18, 66,18, 86,34, 76,50, 68,44, 68,84, 32,84, 32,44, 24,50, 14,34]]],
+      dress:     [['L',[36,16, 64,16, 60,44, 80,86, 20,86, 40,44]]],
+      pants:     [['L',[26,14, 74,14, 76,86, 56,86, 50,44, 44,86, 24,86]]],
+      tophat:    [['R',28,16,44,52,4],['R',14,66,72,12,6]],
+      crown:     [['L',[16,30, 33,48, 50,20, 67,48, 84,30, 77,78, 23,78]]],
+      bowtie:    [['L',[14,28, 50,48, 86,28, 86,72, 50,52, 14,72]],['E',50,50,8,10]],
+      necktie:   [['L',[42,12, 58,12, 54,26, 60,72, 50,88, 40,72, 46,26]]],
+      key:       [['E',28,50,18,18],['SUB',['E',28,50,8,8]],['R',44,44,42,12,3],['R',62,54,8,14,2],['R',76,54,8,16,2]],
+      wrench:    [['L',[73,16, 85,22, 76,31, 81,36, 89,27, 86,42, 68,45, 42,70, 45,84, 28,89, 35,81, 30,76, 22,85, 15,74, 24,62, 35,62, 61,35, 61,24]]],
+      hammer:    [['R',44,34,12,54,4],['L',[20,18, 74,18, 82,28, 74,36, 36,36, 22,28]]],
+      saw:       [['L',[16,34, 86,44, 84,64, 76,58, 70,64, 62,58, 56,64, 48,58, 42,64, 34,58, 26,64, 16,58]],['R',12,30,16,34,6],['SUB',['R',16,38,8,18,3]]],
+      axe:       [['R',44,16,10,72,4],['P',[44,20, 76,14, 82,34, 76,50, 44,44]]],
+      shovel:    [['R',46,16,8,44,3],['R',38,12,24,8,3],['P',[30,56, 70,56, 66,78, 50,90, 34,78]]],
+      scissors:  [['L',[22,14, 46,48, 78,14, 84,20, 54,54, 74,76, 66,86, 54,78, 50,62, 46,78, 34,86, 26,76, 46,54, 16,20]],['SUB',['E',34,76,6,6]],['SUB',['E',66,76,6,6]]],
+      bulb:      [['E',50,38,24,24],['R',38,56,24,18,4],['R',40,74,20,10,4]],
+      lamp:      [['L',[32,16, 68,16, 80,50, 20,50]],['R',46,50,8,28,2],['R',32,76,36,10,4]],
+      trophy:    [['L',[28,18, 72,18, 66,52, 56,62, 56,74, 70,86, 30,86, 44,74, 44,62, 34,52]],['E',24,34,12,12],['SUB',['E',24,34,6,6]],['E',76,34,12,12],['SUB',['E',76,34,6,6]]],
+      hourglass: [['L',[22,14, 78,14, 78,22, 69,22, 56,50, 69,78, 78,78, 78,86, 22,86, 22,78, 31,78, 44,50, 31,22, 22,22]]],
+      bell:      [['P',[50,14, 57,17, 58,22, 69,28, 74,48, 82,72, 76,76, 59,76, 57,85, 50,87, 43,85, 41,76, 24,76, 18,72, 26,48, 31,28, 42,22, 43,17]]],
+      magnet:    [['R',22,18,56,42,26],['R',22,42,56,40,4],['SUB',['R',36,42,28,44,12]]],
+      padlock:   [['E',50,34,20,22],['SUB',['E',50,34,11,13]],['R',24,42,52,44,8]],
+      glasses:   [['E',30,50,18,16],['SUB',['E',30,50,11,9]],['E',70,50,18,16],['SUB',['E',70,50,11,9]],['R',44,46,12,6,2]],
+      camera:    [['R',16,32,68,48,8],['L',[34,32, 40,20, 60,20, 66,32]],['SUB',['E',50,56,12,12]]],
+      chair:     [['R',28,14,8,74,3],['R',28,50,44,8,3],['R',64,50,8,38,3]],
+      // --- MUSIC, SPORTS & GAMES ---
+      guitar:    [['P',[70,12, 82,19, 75,29, 56,50, 62,62, 51,73, 48,84, 34,89, 19,82, 16,68, 26,54, 33,45, 46,40, 66,22]],['SUB',['E',40,62,6,6]]],
+      violin:    [['P',[47,12, 53,12, 54,37, 65,42, 62,55, 67,67, 62,84, 50,88, 38,84, 33,67, 38,55, 35,42, 46,37]]],
+      sax:       [['L',[26,18, 41,16, 45,22, 49,62, 56,66, 61,51, 56,45, 75,38, 78,44, 69,51, 67,67, 56,82, 38,76, 35,26, 26,23]]],
+      trumpet:   [['R',14,44,54,10,4],['L',[64,44, 86,28, 86,70, 64,54]],['R',34,34,20,12,3]],
+      harp:      [['L',[24,14, 34,14, 56,28, 78,24, 72,42, 46,74, 76,74, 78,86, 20,86, 20,74, 24,74]],['SUB',['L',[34,28, 62,34, 38,68]]]],
+      piano:     [['P',[22,16, 52,16, 72,28, 84,48, 84,68, 74,76, 74,86, 66,86, 66,76, 36,76, 36,86, 28,86, 28,76, 20,76, 20,42]]],
+      headphones:[['E',50,48,34,32],['SUB',['E',50,52,25,25]],['SUB',['R',14,56,72,34,0]],['R',14,48,14,28,7],['R',72,48,14,28,7]],
+      note:      [['E',34,74,14,11,-0.3],['R',44,20,8,54,2],['L',[44,20, 74,28, 74,42, 44,34]]],
+      bowlingPin:[['P',[50,12, 57,17, 56,28, 55,38, 64,54, 66,72, 60,86, 40,86, 34,72, 36,54, 45,38, 44,28, 43,17]]],
+      racket:    [['E',50,36,24,28],['SUB',['E',50,36,16,20]],['R',46,60,8,28,4]],
+      bicycle:   [['E',26,64,16,16],['SUB',['E',26,64,9,9]],['E',74,64,16,16],['SUB',['E',74,64,9,9]],['L',[26,64, 46,42, 68,42, 74,64, 68,64, 64,48, 48,48, 32,64]]],
+      chessPawn: [['E',50,24,12,12],['L',[36,36, 64,36, 58,44, 66,74, 74,86, 26,86, 34,74, 42,44]]],
+      chessKnight:[['L',[28,86, 74,86, 68,72, 64,48, 74,36, 66,18, 52,14, 34,26, 26,40, 38,44, 46,38, 36,68]]],
+      controller:[['R',24,34,52,30,14],['E',24,56,14,20,0.25],['E',76,56,14,20,-0.25]],
+      anchor:    [['L',[45,14, 55,14, 55,34, 68,34, 68,42, 55,42, 55,72, 72,66, 70,58, 84,54, 82,74, 66,85, 50,88, 34,85, 18,74, 16,54, 30,58, 28,66, 45,72, 45,42, 32,42, 32,34, 45,34]]],
+      // --- VEHICLES, NATURE & LANDMARKS ---
+      sailboat:  [['L',[48,14, 76,62, 52,62, 52,68, 84,68, 74,84, 26,84, 16,68, 44,68, 44,62, 20,62]]],
+      submarine: [['E',50,60,36,16],['R',40,34,18,22,4],['R',48,22,6,16,2],['L',[14,60, 8,48, 8,72]]],
+      jet:       [['L',[50,12, 58,36, 88,58, 88,68, 58,58, 56,78, 68,86, 68,90, 50,84, 32,90, 32,86, 44,78, 42,58, 12,68, 12,58, 42,36]]],
+      rocket:    [['P',[50,10, 64,34, 64,68, 36,68, 36,34]],['L',[36,54, 20,76, 36,72]],['L',[64,54, 80,76, 64,72]],['SUB',['E',50,40,7,7]]],
+      car:       [['R',14,48,72,22,8],['L',[26,48, 36,30, 64,30, 74,48]],['E',30,70,10,10],['E',70,70,10,10]],
+      truck:     [['R',14,34,46,36,4],['R',60,44,26,26,4],['E',28,72,10,10],['E',72,72,10,10]],
+      moto:      [['L',[56,28, 68,28, 74,44, 84,54, 88,68, 80,80, 66,80, 60,68, 40,68, 34,80, 20,80, 12,68, 16,54, 28,50, 38,44, 54,44]]],
+      lighthouse:[['L',[38,28, 62,28, 68,86, 32,86]],['L',[36,28, 50,12, 64,28]],['R',24,82,52,8,3]],
+      eiffel:    [['L',[47,10, 53,10, 58,48, 78,88, 64,88, 56,68, 44,68, 36,88, 22,88, 42,48]]],
+      cactus:    [['L',[44,14, 56,14, 56,42, 67,42, 67,28, 77,28, 77,52, 56,52, 56,86, 44,86, 44,60, 23,60, 23,34, 33,34, 33,48, 44,48]]],
+      pine:      [['L',[50,12, 68,36, 58,36, 74,56, 62,56, 80,76, 56,76, 56,88, 44,88, 44,76, 20,76, 38,56, 26,56, 42,36, 32,36]]],
+      palm:      [['R',46,42,8,46,3,0.12],['E',30,36,20,7,-0.4],['E',70,36,20,7,0.4],['E',34,26,18,7,0.2],['E',66,26,18,7,-0.2]],
+      cloud:     [['E',34,58,18,16],['E',54,54,22,20],['E',72,60,14,14],['R',30,58,42,16,6]],
+      moon:      [['E',52,50,34,34],['SUB',['E',66,44,28,28]]],
+      bolt:      [['L',[59,12, 23,54, 47,54, 36,88, 77,43, 54,43]]],
+      // --- GEOGRAPHY & ICONS ---
+      texas:     [['L',[38,14, 54,14, 54,33, 66,36, 78,38, 85,42, 87,54, 80,63, 69,71, 64,80, 61,87, 53,84, 48,73, 41,64, 36,65, 31,69, 26,66, 20,56, 14,51, 19,46, 38,46]]],
+      italy:     [['L',[24,14, 44,16, 48,30, 62,48, 78,66, 84,74, 72,82, 64,74, 62,86, 52,82, 54,66, 38,48, 22,32]]],
+      california:[['L',[28,14, 48,14, 46,38, 74,72, 68,86, 52,84, 38,68, 26,44]]],
+      florida:   [['L',[16,22, 62,22, 74,52, 82,82, 70,88, 56,64, 46,40, 16,36]]],
+      australia: [['L',[16,44, 36,24, 54,22, 76,34, 86,58, 74,78, 56,74, 38,70, 18,64]]],
+      africa:    [['L',[20,28, 42,14, 66,22, 82,42, 70,66, 54,88, 42,74, 38,52, 18,46]]],
+      shield:    [['L',[50,13, 82,23, 79,54, 71,72, 50,87, 29,72, 21,54, 18,23]]],
+      heart:     [['P',[50,28, 62,15, 78,18, 86,34, 82,54, 66,72, 50,86, 34,72, 18,54, 14,34, 22,18, 38,15]]],
+      ghost:     [['C',50,44,28,Math.PI,0],['L',[22,44, 78,44, 78,84, 68,74, 58,84, 50,74, 42,84, 32,74, 22,84]],['SUB',['E',40,44,5,6]],['SUB',['E',60,44,5,6]]],
+      skull:     [['E',50,42,28,26],['R',34,60,32,22,6],['SUB',['E',38,44,7,7]],['SUB',['E',62,44,7,7]]],
+      anvil:     [['L',[14,34, 86,34, 68,54, 68,74, 78,84, 22,84, 32,74, 32,54]]],
+      starfish:  [['L',[50,12, 60,38, 88,38, 66,56, 74,84, 50,68, 26,84, 34,56, 12,38, 40,38]]],
+      paperPlane:[['L',[14,52, 86,18, 64,82, 48,60, 74,28, 38,54]]]
+    };
+
+    // Build 405 unique, named silhouettes (135 Easy, 135 Medium, 135 Hard)
+    // Each entry: [name, archetypeKey, sx, sy, rot, flipX]
+    const LIBRARY_SPEC = {
+      Easy: [
+        ['Pizza Slice','pizza',1,1,0,0],['Deep Dish Slice','pizza',1.15,0.9,0.12,0],['Pepperoni Wedge','pizza',0.9,1.1,-0.15,0],
+        ['Coffee Mug','mug',1,1,0,0],['Espresso Cup','mug',0.85,0.8,0,0],['Diner Mug','mug',1.1,0.95,0,1],
+        ['Travel Tumbler','bottle',1.15,0.85,0,0],['Wine Glass','wine',1,1,0,0],['Champagne Flute','wine',0.72,1.2,0,0],
+        ['Martini Glass','martini',1,1,0,0],['Milkshake Glass','wine',1.15,1.05,0,0],['Pear','pear',1,1,0,0],
+        ['Bosc Pear','pear',0.86,1.15,0.1,0],['Apple','apple',1,1,0,0],['Bitten Apple','appleBite',1,1,0,0],
+        ['Banana','banana',1,1,0,0],['Plantain','banana',1.1,0.9,0.2,1],['Strawberry','strawberry',1,1,0,0],
+        ['Carrot','carrot',1,1,0,0],['Baby Carrot','carrot',1.15,0.8,0.25,0],['Chili Pepper','chili',1,1,0,0],
+        ['Jalapeno','chili',1.1,0.85,-0.2,1],['Mushroom','mushroom',1,1,0,0],['Toadstool','mushroom',0.9,1.15,0,0],
+        ['Avocado','avocado',1,1,0,0],['Eggplant','pear',1.08,1.12,0.28,0],['Pumpkin','pumpkin',1,1,0,0],
+        ['Watermelon Wedge','watermelon',1,1,0,0],['Melon Slice','watermelon',1.1,0.85,-0.25,0],['Acorn','acorn',1,1,0,0],
+        ['Croissant','croissant',1,1,0,0],['Chicken Drumstick','drumstick',1,1,0,0],['Taco','taco',1,1,0,0],
+        ['Donut','donut',1,1,0,0],['Bagel','donut',1.08,0.94,0.15,0],['Popsicle','popsicle',1,1,0,0],
+        ['Ice Pop','popsicle',0.85,1.15,0.15,0],['Ice Cream Cone','cone',1,1,0,0],['Soft Serve','cone',0.9,1.15,0,0],
+        ['Candy Cane','candycane',1,1,0,0],['Cupcake','cupcake',1,1,0,0],['Muffin','cupcake',1.15,0.88,0,0],
+        ['Birthday Cake','cake',1,1,0,0],['Cheese Wedge','cheese',1,1,0,0],['Frying Pan','pan',1,1,0,0],
+        ['Skillet','pan',1.08,0.95,-0.25,1],['Cleaver','cleaver',1,1,0,0],['Rolling Pin','popsicle',0.7,1.25,1.57,0],
+        ['Spoon','spoon',1,1,0,0],['Ladle','spoon',1.15,1.05,0.25,0],['Fork','fork',1,1,0,0],
+        ['Chef Knife','knife',1,1,0,0],['Wine Bottle','bottle',1,1,0,0],['Soda Bottle','bottle',0.9,1.1,0,0],
+        ['Milk Carton','milkCarton',1,1,0,0],['Turnip','acorn',1.1,0.9,3.14,0],['Radish','strawberry',0.95,1.05,0.15,0],
+        ['Bell Pepper','pumpkin',0.85,1.1,0,0],['Corn Cob','pear',0.8,1.15,0.3,0],['Onion','pumpkin',0.9,1.05,0,0],
+        ['Garlic Bulb','cupcake',1.05,0.95,0,0],['Rubber Duck','duck',1,1,0,0],['Duckling','duck',0.9,0.95,0,1],
+        ['Penguin','penguin',1,1,0,0],['Owl','owl',1,1,0,0],['Barn Owl','owl',0.9,1.1,0,0],
+        ['Goldfish','fish',1,1,0,0],['Tropical Fish','fish',0.85,1.15,0,1],['Angelfish','fish',0.8,1.25,0,0],
+        ['Butterfly','butterfly',1,1,0,0],['Moth','butterfly',1.12,0.88,0,0],['Bat','bat',1,1,0,0],
+        ['Frog','frog',1,1,0,0],['Stingray','stingray',1,1,0,0],['Jellyfish','jellyfish',1,1,0,0],
+        ['Winter Boot','boot',1,1,0,0],['Rain Boot','boot',0.92,1.12,0,1],['High Heel','heel',1,1,0,0],
+        ['Sneaker','sneaker',1,1,0,0],['Running Shoe','sneaker',1.1,0.9,0,1],['Sock','boot',0.85,1.05,-0.15,0],
+        ['Mitten','duck',0.85,1.15,-0.6,0],['T-Shirt','tshirt',1,1,0,0],['Hoodie','tshirt',1.08,1.05,0,0],
+        ['Dress','dress',1,1,0,0],['Gown','dress',0.9,1.15,0,0],['Pants','pants',1,1,0,0],
+        ['Shorts','pants',1.15,0.65,0,0],['Top Hat','tophat',1,1,0,0],['Crown','crown',1,1,0,0],
+        ['Tiara','crown',1.15,0.75,0,0],['Bowtie','bowtie',1,1,0,0],['Necktie','necktie',1,1,0,0],
+        ['Lightbulb','bulb',1,1,0,0],['Candle','popsicle',0.7,1.2,0,0],['Desk Lamp','lamp',1,1,0,0],
+        ['Floor Lamp','lamp',0.8,1.25,0,0],['Flashlight','bottle',0.85,1.1,0.7,0],['Hourglass','hourglass',1,1,0,0],
+        ['Liberty Bell','bell',1,1,0,0],['Hand Bell','bell',0.88,1.1,0.2,0],['Horseshoe Magnet','magnet',1,1,0,0],
+        ['Padlock','padlock',1,1,0,0],['Eyeglasses','glasses',1,1,0,0],['Sunglasses','glasses',1.12,0.88,0,0],
+        ['Vintage Camera','camera',1,1,0,0],['Polaroid Camera','camera',0.92,1.1,0,0],['Bowling Pin','bowlingPin',1,1,0,0],
+        ['Tennis Racket','racket',1,1,0,0],['Ping Pong Paddle','racket',1.1,0.82,0.2,0],['Baseball Bat','carrot',0.7,1.25,0.45,0],
+        ['Surfboard','banana',0.75,1.25,0.4,0],['Chess Pawn','chessPawn',1,1,0,0],['Game Controller','controller',1,1,0,0],
+        ['Ship Anchor','anchor',1,1,0,0],['Lighthouse','lighthouse',1,1,0,0],['Pine Tree','pine',1,1,0,0],
+        ['Christmas Tree','pine',1.1,1.08,0,0],['Cloud','cloud',1,1,0,0],['Crescent Moon','moon',1,1,0,0],
+        ['Quarter Moon','moon',1,1,0.5,1],['Lightning Bolt','bolt',1,1,0,0],['Knight Shield','shield',1,1,0,0],
+        ['Crest Shield','shield',0.9,1.12,0,0],['Heart','heart',1,1,0,0],['Ghost','ghost',1,1,0,0],
+        ['Skull','skull',1,1,0,0],['Anvil','anvil',1,1,0,0],['Starfish','starfish',1,1,0,0],
+        ['Paper Airplane','paperPlane',1,1,0,0],['Saguaro Cactus','cactus',1,1,0,0],['Tulip','wine',1.15,0.95,0,0],
+        ['Snowman','bowlingPin',1.2,0.95,0,0],['Crystal','shield',0.78,1.2,0,0],['Speech Bubble','cloud',1.05,0.95,0,1]
+      ],
+      Medium: [
+        ['Teapot','teapot',1,1,0,0],['Tea Kettle','teapot',1.08,0.92,0,1],['Beer Stein','mug',1.05,1.15,0,0],
+        ['Teacup','mug',1.15,0.75,0,0],['Pineapple','pineapple',1,1,0,0],['Cherry Pair','cherry',1,1,0,0],
+        ['Pretzel','pretzel',1,1,0,0],['Fishbone','fishbone',1,1,0,0],['Kitchen Whisk','whisk',1,1,0,0],
+        ['Spatula','shovel',0.85,1.15,0.2,0],['Baguette','banana',0.7,1.28,-0.6,0],['Double Scoop Cone','cone',0.95,1.18,0.12,0],
+        ['Slice of Cake','cheese',1.05,1.05,-0.1,0],['Sitting Cat','cat',1,1,0,0],['Stretching Cat','cat',1.15,0.85,0,1],
+        ['Standing Dog','dog',1,1,0,0],['Dachshund','dachshund',1,1,0,0],['Scottie Dog','dog',0.9,0.95,0,1],
+        ['Spouting Whale','whale',1,1,0,0],['Orca','shark',1.1,1.0,0,1],['Shark','shark',1,1,0,0],
+        ['Dolphin','whale',0.95,0.88,-0.2,1],['Sea Turtle','turtle',1,1,0,0],['Flying Bird','bird',1,1,0,0],
+        ['Pigeon','duck',0.95,1.05,0.1,1],['Swan','flamingo',1.1,0.85,0,1],['Toucan','bird',1.05,0.95,0.15,1],
+        ['Hen','rooster',1.05,0.9,0,1],['Pelican','duck',1.15,1.05,-0.1,0],['Eagle','bat',1.1,1.05,0,0],
+        ['Crow','bird',0.95,1.05,-0.2,0],['Hummingbird','bird',0.85,0.95,0.35,1],['Bear','bear',1,1,0,0],
+        ['Polar Bear','bear',1.12,0.95,0,1],['Fox','dog',1.05,0.92,0,0],['Wolf','dog',1.12,1.02,0,1],
+        ['Rabbit','rabbit',1,1,0,0],['Bunny Sitting','rabbit',0.92,1.08,0,1],['Squirrel','cat',0.95,1.0,0,1],
+        ['Snail','snail',1,1,0,0],['Gecko','fishbone',1.1,0.9,0.4,0],['Pig','bear',1.05,0.88,0,0],
+        ['Cow','bear',1.15,1.0,0,1],['Sheep','bear',0.98,0.92,0,0],['Mouse','rabbit',1.1,0.75,0,1],
+        ['Hedgehog','snail',1.1,0.9,0,1],['Seal','whale',1.05,0.9,0.2,0],['Walrus','bear',1.1,0.95,0.1,0],
+        ['Crab','crab',1,1,0,0],['Bee','butterfly',0.9,0.85,0.2,0],['Ladybug','turtle',0.95,1.05,0,0],
+        ['Beetle','turtle',0.85,1.12,0,0],['Umbrella','umbrella',1,1,0,0],['Closed Umbrella','carrot',0.65,1.28,0.35,0],
+        ['Cowboy Boot','boot',1.08,1.05,0.1,0],['Flip Flop','sneaker',0.75,1.2,0.5,0],['Glove','tshirt',0.8,1.1,0,0],
+        ['Cowboy Hat','tophat',1.2,0.75,0,0],['Baseball Cap','sneaker',1.1,0.85,0,0],['Beanie','cupcake',1.05,0.88,0,0],
+        ['Witch Hat','pine',1.1,0.95,0,0],['Chef Hat','mushroom',0.95,1.08,0,0],['Viking Helmet','owl',1.15,0.85,0,0],
+        ['Graduation Cap','tophat',1.18,0.72,0.1,0],['Skeleton Key','key',1,1,0,0],['House Key','key',0.9,1.08,0.25,1],
+        ['Car Key','key',1.05,0.95,-0.3,0],['Claw Hammer','hammer',1,1,0,0],['Mallet','hammer',1.1,0.95,0,1],
+        ['Hand Saw','saw',1,1,0,0],['Screwdriver','knife',0.75,1.2,0.3,0],['Pliers','scissors',0.9,1.08,0,0],
+        ['Axe','axe',1,1,0,0],['Hatchet','axe',0.92,0.95,0.2,1],['Pickaxe','anchor',1.1,0.95,3.14,0],
+        ['Shovel','shovel',1,1,0,0],['Rake','fork',1.1,1.05,0,0],['Trowel','shovel',0.9,0.92,0.25,0],
+        ['Lantern','padlock',0.95,1.12,0,0],['Trophy Cup','trophy',1,1,0,0],['Megaphone','trumpet',1.1,1.15,-0.15,0],
+        ['Paperclip','magnet',0.75,1.22,0.35,0],['Pushpin','bowlingPin',1.05,0.9,0.4,0],['Toothbrush','knife',0.7,1.25,-0.4,0],
+        ['Hair Dryer','cleaver',0.95,0.95,0,1],['Comb','saw',1.1,0.75,0,0],['Razor','hammer',0.85,1.1,0,0],
+        ['Binoculars','glasses',1.05,1.15,0,0],['Magnifying Glass','racket',0.95,1.05,0.45,0],['Video Camera','camera',1.15,0.9,0,1],
+        ['Backpack','padlock',1.08,1.05,0,0],['Briefcase','camera',1.15,0.85,0,0],['Handbag','padlock',1.12,0.95,0,0],
+        ['Suitcase','padlock',1.18,0.9,0,0],['Watering Can','teapot',1.12,0.95,0,0],['Spray Bottle','bottle',1.1,1.0,0.1,0],
+        ['Clothes Hanger','taco',1.15,0.75,0,0],['Steam Iron','sneaker',1.12,0.92,0,1],['Chair','chair',1,1,0,0],
+        ['Armchair','chair',1.15,0.95,0,1],['Bar Stool','chair',0.8,1.15,0,0],['Bathtub','taco',1.18,0.8,3.14,0],
+        ['Alarm Clock','bell',1.08,0.95,0,0],['Pocket Watch','padlock',0.95,1.02,0,0],['Compass','donut',1.05,1.05,0,0],
+        ['Thermometer','bulb',0.65,1.28,0,0],['Syringe','knife',0.72,1.25,0.6,0],['Pill Bottle','milkCarton',0.85,1.05,0,0],
+        ['Book','camera',0.9,1.15,0,0],['Open Book','bowtie',1.15,0.85,0,0],['Pencil','carrot',0.68,1.28,0.5,0],
+        ['Fountain Pen','knife',0.72,1.25,-0.5,0],['Paintbrush','spoon',0.85,1.18,0.35,0],['Acoustic Guitar','guitar',1,1,0,0],
+        ['Ukulele','guitar',0.9,0.9,0,1],['Banjo','racket',1.05,1.1,0.35,0],['Headphones','headphones',1,1,0,0],
+        ['Retro Microphone','bulb',0.92,1.15,0,0],['Eighth Note','note',1,1,0,0],['Hockey Stick','candycane',0.85,1.15,3.14,0],
+        ['Golf Club','candycane',0.75,1.2,3.14,1],['Skateboard','taco',1.2,0.5,0,0],['Canoe','taco',1.22,0.65,3.14,0],
+        ['Dumbbell','bowtie',1.18,0.7,0,0],['Kettlebell','padlock',1.02,1.02,0,0],['Sailboat','sailboat',1,1,0,0],
+        ['Submarine','submarine',1,1,0,0],['Rocket Ship','rocket',1,1,0,0],['Sedan','car',1,1,0,0],
+        ['Pickup Truck','truck',1,1,0,0],['Palm Tree','palm',1,1,0,0],['Oak Tree','mushroom',1.12,1.05,0,0],
+        ['Maple Leaf','starfish',1.05,1.05,0,0],['Four-Leaf Clover','butterfly',1.0,1.0,0.4,0],['Volcano','lighthouse',1.25,0.85,0,0]
+      ],
+      Hard: [
+        ['State of Texas','texas',1,1,0,0],['California','california',1,1,0,0],['Florida','florida',1,1,0,0],
+        ['Italy','italy',1,1,0,0],['Australia','australia',1,1,0,0],['Africa','africa',1,1,0,0],
+        ['Michigan','boot',1.1,1.05,-0.2,1],['New York','texas',1.1,0.85,0.3,1],['Japan','italy',0.9,1.1,0.35,1],
+        ['United Kingdom','california',1.08,1.05,-0.15,1],['France','texas',0.95,0.95,-0.2,0],['India','shield',0.95,1.15,0.1,0],
+        ['Brazil','africa',1.05,0.95,0.15,1],['Greenland','california',1.15,1.0,0.2,0],['Iceland','australia',1.15,0.8,0,1],
+        ['Madagascar','california',0.75,1.2,0.25,0],['New Zealand','italy',0.85,1.15,0.2,1],['Cuba','banana',1.2,0.65,-0.4,0],
+        ['Greece','florida',1.05,0.95,0.2,1],['Norway','italy',0.9,1.15,0.4,0],['South America','africa',0.88,1.15,-0.1,0],
+        ['T-Rex Dinosaur','trex',1,1,0,0],['Brontosaurus','bronto',1,1,0,0],['Stegosaurus','bronto',1.15,0.88,0,1],
+        ['Triceratops','elephant',1.15,0.9,0,1],['Pterodactyl','bat',1.18,0.95,0.2,0],['Giraffe','giraffe',1,1,0,0],
+        ['Elephant','elephant',1,1,0,0],['Rhino','elephant',1.1,0.85,0,1],['Hippo','bear',1.15,0.92,0,1],
+        ['Camel','horse',1.1,1.0,0,1],['Kangaroo','kangaroo',1,1,0,0],['Deer','deer',1,1,0,0],
+        ['Moose','deer',1.12,1.02,0,1],['Horse','horse',1,1,0,0],['Horse Head','chessKnight',1.05,1.05,0,1],
+        ['Unicorn','horse',1.05,1.05,0.08,0],['Flamingo','flamingo',1,1,0,0],['Rooster','rooster',1,1,0,0],
+        ['Seahorse','seahorse',1,1,0,0],['Octopus','octopus',1,1,0,0],['Lobster','crab',0.85,1.2,0,0],
+        ['Llama','giraffe',0.95,0.95,0,1],['Goat','deer',0.95,0.95,0,1],['Rat','dachshund',1.05,0.9,0,1],
+        ['Otter','dachshund',1.1,0.85,0.15,0],['Monkey','kangaroo',0.95,0.95,0,1],['Gorilla','bear',0.95,1.12,0,0],
+        ['Sloth','cat',1.08,0.95,0.3,0],['Cobra','seahorse',1.05,1.05,0,1],['Scorpion','crab',1.1,1.05,0.2,0],
+        ['Spider','crab',1.05,1.1,0,0],['Ant','fishbone',1.05,0.95,0,0],['Dragonfly','jet',0.95,1.1,0,0],
+        ['Mechanic Wrench','wrench',1,1,0,0],['Open-End Wrench','wrench',0.95,1.05,0.4,1],['Scissors','scissors',1,1,0,0],
+        ['Safety Pin','key',0.85,1.15,0.6,0],['Rocking Chair','chair',1.1,1.05,-0.1,0],['Stethoscope','headphones',0.95,1.15,3.14,0],
+        ['Electric Guitar','guitar',1.08,0.95,0.15,1],['Flying V Guitar','guitar',1.15,1.0,-0.2,0],['Violin','violin',1,1,0,0],
+        ['Cello','violin',1.08,1.08,0.15,0],['Saxophone','sax',1,1,0,0],['Trumpet','trumpet',1,1,0,0],
+        ['Trombone','trumpet',1.18,0.82,-0.15,0],['French Horn','teapot',1.05,1.0,0.2,1],['Tuba','sax',1.18,1.0,0,1],
+        ['Concert Harp','harp',1,1,0,0],['Grand Piano','piano',1,1,0,0],['Drum','tophat',1.15,0.85,0,0],
+        ['Treble Clef','seahorse',0.85,1.18,0,0],['Double Note','note',1.15,0.95,0,1],['Cricket Bat','paddle' in ARCHETYPES ? 'paddle' : 'carrot',0.78,1.25,0.2,0],
+        ['Lacrosse Stick','racket',0.85,1.18,0.3,0],['Snowboard','banana',0.72,1.25,-0.3,0],['Kayak','submarine',1.2,0.65,0,0],
+        ['Bicycle','bicycle',1,1,0,0],['Scooter','bicycle',0.95,0.92,0,1],['Boxing Glove','duck',0.95,1.05,-0.4,1],
+        ['Football Helmet','owl',1.12,0.95,0,0],['Chess Knight','chessKnight',1,1,0,0],['Chess Rook','chessPawn',1.1,1.0,0,0],
+        ['Chess Bishop','chessPawn',0.9,1.12,0,0],['Chess Queen','trophy',0.85,1.15,0,0],['Chess King','chessPawn',0.95,1.18,0,0],
+        ['Puzzle Piece','cactus',1.05,0.95,0.2,0],['Retro Joystick','lamp',0.9,1.05,3.14,0],['Arcade Cabinet','chair',1.1,1.05,0,0],
+        ['Dart','paperPlane',0.85,1.15,0.3,0],['Kite','starfish',0.88,1.18,0.2,0],['Fishing Rod','candycane',0.9,1.18,0.4,1],
+        ['Ship Wheel','donut',1.12,1.12,0,0],['Life Buoy','donut',1.05,1.05,0.2,0],['Medal Ribbon','trophy',0.85,1.12,0,0],
+        ['Whistle','teapot',1.05,0.85,0,1],['Roller Skate','boot',1.1,1.0,0,0],['Ice Skate','heel',1.1,1.0,0,1],
+        ['Ski Boot','boot',1.12,1.02,-0.1,0],['Frisbee','cloud',1.2,0.55,0,0],['Yacht','sailboat',1.15,0.92,0,1],
+        ['Cargo Ship','truck',1.2,0.75,0,1],['Tugboat','submarine',1.1,0.95,0,1],['Rowboat','taco',1.18,0.6,3.14,0],
+        ['Fighter Jet','jet',1,1,0,0],['Biplane','jet',1.12,0.92,0.2,0],['Airliner','jet',0.95,1.08,-0.3,0],
+        ['Helicopter','submarine',1.15,0.9,0,0],['Hot Air Balloon','bulb',1.1,1.08,0,0],['Space Shuttle','rocket',1.15,0.98,0.2,0],
+        ['UFO','taco',1.2,0.75,0,0],['Blimp','submarine',1.15,0.85,0,0],['Sports Car','car',1.15,0.82,0,1],
+        ['Semi Truck','truck',1.18,0.92,0,0],['Fire Truck','truck',1.15,0.95,0,1],['School Bus','truck',1.2,0.88,0,0],
+        ['Tractor','car',1.05,1.08,0,1],['Bulldozer','truck',1.12,0.98,0,0],['Forklift','chair',1.15,0.95,0,1],
+        ['Motorcycle','moto',1,1,0,0],['Vespa','moto',0.95,0.95,0,1],['Steam Locomotive','truck',1.18,0.95,0,1],
+        ['Eiffel Tower','eiffel',1,1,0,0],['Windmill','eiffel',1.12,0.98,0,0],['Castle Tower','lighthouse',1.12,1.02,0,0],
+        ['Pyramid','pizza',1.2,0.88,3.14,0],['Pagoda','pine',1.05,1.08,0,0],['Barn','milkCarton',1.18,0.92,0,0],
+        ['Log Cabin','milkCarton',1.22,0.86,0,0],['Igloo','taco',1.12,0.85,0,0],['Tipi','pizza',1.05,1.05,3.14,0],
+        ['Camping Tent','pizza',1.22,0.82,3.14,0],['Skyscraper','lighthouse',0.82,1.18,0,0],['Suspension Bridge','bowtie',1.22,0.75,0,0],
+        ['Water Tower','eiffel',0.95,1.08,0,0],['Ferris Wheel','donut',1.12,1.15,0,0],['Torii Gate','tshirt',1.15,0.92,0,0],
+        ['Prickly Pear','cactus',1.15,0.92,0,1],['Bonsai Tree','palm',1.12,0.92,0,1],['Rose','cupcake',1.0,1.08,0.15,0],
+        ['Oak Leaf','pine',0.9,1.12,0,0],['Monstera Leaf','heart',1.08,1.05,0,0],['Tornado','carrot',1.15,1.05,0.2,0],
+        ['Horseshoe','magnet',1.05,1.0,3.14,0],['Feather','banana',0.85,1.2,0.3,0],['Quill','knife',0.85,1.2,0.35,0],
+        ['Paw Print','bear',1.0,1.0,0,0],['Thumbs Up','boot',0.95,0.95,0,1],['Peace Sign','rabbit',0.9,1.1,0,0],
+        ['Handprint','cactus',1.05,1.05,0,0],['Stocking','boot',1.0,1.05,0.18,0],['Gingerbread Man','starfish',0.95,1.08,0,0],
+        ['Sleigh','heel',1.15,0.9,0,1],['Ribbon Banner','bowtie',1.22,0.68,0,0],['Scroll','candycane',1.1,0.95,0.2,0],
+        ['Thought Cloud','cloud',1.08,0.95,0,0],['Origami Crane','paperPlane',1.1,1.05,-0.2,1]
+      ]
+    };
+
+    // Materialize 405 shapes (135 Easy, 135 Medium, 135 Hard)
+    const ALL_SHAPES = { Easy: [], Medium: [], Hard: [] };
+    ['Easy', 'Medium', 'Hard'].forEach(function(tier) {
+      const list = LIBRARY_SPEC[tier].slice(0, 135);
+      for (let i = 0; i < list.length; i++) {
+        const spec = list[i];
+        ALL_SHAPES[tier].push({
+          id: tier[0].toLowerCase() + '_' + i,
+          name: spec[0],
+          difficulty: tier,
+          arch: spec[1],
+          sx: spec[2],
+          sy: spec[3],
+          rot: spec[4],
+          flipX: !!spec[5]
+        });
+      }
+    });
+
+    // =========================================================================
+    // 5. MULBERRY32 + 135-DAY NON-REPEATING SHUFFLE PER TIER (405 UNIQUE)
+    // =========================================================================
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const scheduleCache = {};
+    function getCycleSchedule(cycleIndex, tier) {
+      const key = cycleIndex + '_' + tier;
+      if (scheduleCache[key]) return scheduleCache[key];
+      const pool = ALL_SHAPES[tier].slice();
+      const tierSeed = tier === 'Easy' ? 11 : (tier === 'Medium' ? 29 : 53);
+      const rng = mulberry32(((cycleIndex + 1) * 2654435761) ^ (tierSeed * 97));
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+      }
+      scheduleCache[key] = pool;
+      return pool;
+    }
+
+    function getShapeForDayIndex(dayIndex, tier) {
+      const safe = Math.max(0, dayIndex);
+      const len = ALL_SHAPES[tier].length;
+      return getCycleSchedule(Math.floor(safe / len), tier)[safe % len];
+    }
+
+    // =========================================================================
+    // 6. DATE HELPERS & EXACT 320x320 PIXEL-MASK + AUTO-NORMALIZED BUFFER
+    // =========================================================================
+    const EPOCH_DATE = new Date(2026, 0, 1);
+    const MASK_SIZE = 320;
+    const scratchCanvas = document.createElement('canvas');
+    scratchCanvas.width = MASK_SIZE;
+    scratchCanvas.height = MASK_SIZE;
+    const scratchCtx = scratchCanvas.getContext('2d', { willReadFrequently: true });
+
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = MASK_SIZE;
+    maskCanvas.height = MASK_SIZE;
+    const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+
+    const tintCanvas = document.createElement('canvas');
+    tintCanvas.width = MASK_SIZE;
+    tintCanvas.height = MASK_SIZE;
+    const tintCtx = tintCanvas.getContext('2d');
+    let maskPixels = null;
+
+    function formatDateKey(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function formatDisplayDate(d) {
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+    function getLocalToday() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+    function getDayIndexForDate(d) {
+      const u1 = Date.UTC(EPOCH_DATE.getFullYear(), EPOCH_DATE.getMonth(), EPOCH_DATE.getDate());
+      const u2 = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+      return Math.max(0, Math.floor((u2 - u1) / 86400000));
+    }
+    function addDays(d, delta) {
+      const c = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      c.setDate(c.getDate() + delta);
+      return c;
+    }
+
+    // Renders shape DSL onto scratchCanvas, measures exact pixel bounds, and auto-normalizes into [10%..90%] on maskCanvas
+    function buildShapeMask(shape) {
+      const ops = ARCHETYPES[shape.arch] || ARCHETYPES.pizza;
+      scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
+      scratchCtx.clearRect(0, 0, MASK_SIZE, MASK_SIZE);
+      scratchCtx.save();
+      scratchCtx.scale(MASK_SIZE / 100, MASK_SIZE / 100);
+      scratchCtx.translate(50, 50);
+      if (shape.rot) scratchCtx.rotate(shape.rot);
+      scratchCtx.scale((shape.flipX ? -1 : 1) * (shape.sx || 1), shape.sy || 1);
+      scratchCtx.translate(-50, -50);
+      scratchCtx.fillStyle = '#000000';
+      for (let i = 0; i < ops.length; i++) drawDSLOp(scratchCtx, ops[i]);
+      scratchCtx.restore();
+
+      // Measure tight bounding box
+      const raw = scratchCtx.getImageData(0, 0, MASK_SIZE, MASK_SIZE).data;
+      let minX = MASK_SIZE, maxX = 0, minY = MASK_SIZE, maxY = 0;
+      for (let y = 0; y < MASK_SIZE; y += 2) {
+        const rowOff = y * MASK_SIZE * 4;
+        for (let x = 0; x < MASK_SIZE; x += 2) {
+          if (raw[rowOff + x * 4 + 3] > 64) {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      maskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      maskCtx.clearRect(0, 0, MASK_SIZE, MASK_SIZE);
+      if (maxX > minX && maxY > minY) {
+        const bw = maxX - minX + 2, bh = maxY - minY + 2;
+        const targetSpan = MASK_SIZE * 0.78;
+        const scale = Math.min(targetSpan / bw, targetSpan / bh);
+        const dw = bw * scale, dh = bh * scale;
+        const dx = (MASK_SIZE - dw) * 0.5, dy = (MASK_SIZE - dh) * 0.5;
+        maskCtx.drawImage(scratchCanvas, minX, minY, bw, bh, dx, dy, dw, dh);
+      } else {
+        maskCtx.drawImage(scratchCanvas, 0, 0);
+      }
+
+      maskPixels = maskCtx.getImageData(0, 0, MASK_SIZE, MASK_SIZE).data;
+    }
+
+    function drawTintedShape(c, color) {
+      tintCtx.globalCompositeOperation = 'source-over';
+      tintCtx.clearRect(0, 0, MASK_SIZE, MASK_SIZE);
+      tintCtx.drawImage(maskCanvas, 0, 0);
+      tintCtx.globalCompositeOperation = 'source-in';
+      tintCtx.fillStyle = color;
+      tintCtx.fillRect(0, 0, MASK_SIZE, MASK_SIZE);
+      tintCtx.globalCompositeOperation = 'source-over';
+      c.drawImage(tintCanvas, 0, 0, 100, 100);
+    }
+
+    function evaluateCutLine(nx, ny, d) {
+      const dMask = d * (MASK_SIZE / 100);
+      const data = maskPixels;
+      let areaA = 0, sumXA = 0, sumYA = 0;
+      let areaB = 0, sumXB = 0, sumYB = 0;
+
+      for (let y = 0; y < MASK_SIZE; y++) {
+        const rowOff = y * MASK_SIZE * 4;
+        const nyTerm = ny * (y + 0.5) + dMask;
+        for (let x = 0; x < MASK_SIZE; x++) {
+          if (data[rowOff + x * 4 + 3] > 128) {
+            const side = nx * (x + 0.5) + nyTerm;
+            if (side < 0) {
+              areaA++; sumXA += x + 0.5; sumYA += y + 0.5;
+            } else {
+              areaB++; sumXB += x + 0.5; sumYB += y + 0.5;
+            }
+          }
+        }
+      }
+
+      const total = areaA + areaB || 1;
+      const pctA = (areaA / total) * 100;
+      const to100 = 100 / MASK_SIZE;
+      return {
+        pctA: pctA,
+        pctB: 100 - pctA,
+        dev: Math.abs(50 - pctA),
+        cxA: areaA > 0 ? (sumXA / areaA) * to100 : 38,
+        cyA: areaA > 0 ? (sumYA / areaA) * to100 : 50,
+        cxB: areaB > 0 ? (sumXB / areaB) * to100 : 62,
+        cyB: areaB > 0 ? (sumYB / areaB) * to100 : 50
+      };
+    }
+
+    function findExact5050Offset(nx, ny) {
+      let lo = -160, hi = 160;
+      for (let i = 0; i < 20; i++) {
+        const mid = (lo + hi) * 0.5;
+        if (evaluateCutLine(nx, ny, mid).pctA > 50) lo = mid;
+        else hi = mid;
+      }
+      return (lo + hi) * 0.5;
+    }
+
+    function lineFromPoints(p1, p2) {
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const d = -(nx * p1.x + ny * p1.y);
+      return { nx: nx, ny: ny, d: d, len: len };
+    }
+
+    // =========================================================================
+    // 7. GAME STATE, CANVAS SIZING & POINTER INTERACTION
+    // =========================================================================
+    const MAX_CUTS = 3;
+    let previewDayOffset = 0;
+    let activeDate = getLocalToday();
+    let activeDayIndex = getDayIndexForDate(activeDate);
+    let currentTier = 'Easy';
+    let currentShape = null;
+    let isCustomShapePractice = false;
+    let archiveSubTab = 'days';
+    let catalogFilter = 'All';
+    let cuts = [];
+    let isTierComplete = false;
+    let activeDisplayCut = null;
+    let showSolution5050 = false;
+    let solution5050Line = null;
+
+    let challengeMode = false;
+    let challengeTarget = null;
+    const previewSessionCache = {};
+
+    let autoAdvTimer = null, autoAdvPaused = false, autoAdvAction = null;
+    let autoAdvDuration = 2200, autoAdvStart = 0, autoAdvElapsed = 0;
+
+    let isDragging = false, dragStart = null, dragCurr = null, dragStartClient = null;
+    let sepProgress = 0, sepAnimStart = 0, confettiParticles = [];
+
+    const canvas = document.getElementById('stageCanvas');
+    const ctx = canvas.getContext('2d');
+    let canvasSize = 360, canvasDpr = 1;
+
+    function resizeCanvas() {
+      const wrap = document.getElementById('stageWrap');
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      const cssSize = Math.max(260, Math.floor(rect.width || wrap.clientWidth || 360));
+      canvasSize = cssSize;
+      canvasDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const px = Math.floor(cssSize * canvasDpr);
+      if (canvas.width !== px || canvas.height !== px) {
+        canvas.width = px;
+        canvas.height = px;
+      }
+      renderCanvas();
+    }
+
+    function clientToNorm(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const s = Math.max(1, Math.min(rect.width, rect.height));
+      return {
+        x: ((clientX - rect.left) / s) * 100,
+        y: ((clientY - rect.top) / s) * 100
+      };
+    }
+
+    function isArchiveUnlocked() { return !!loadData().archiveUnlocked; }
+
+    function getSavedDayLog(dateKey) {
+      if (previewDayOffset !== 0) return previewSessionCache[dateKey] || {};
+      const data = loadData();
+      return (data.daily && data.daily[dateKey]) || {};
+    }
+
+    function saveTierResult(dateKey, tier, allCuts, bestCut) {
+      if (previewDayOffset !== 0 || isCustomShapePractice) return;
+      const data = loadData();
+      if (!data.daily) data.daily = {};
+      if (!data.daily[dateKey]) data.daily[dateKey] = {};
+      data.daily[dateKey][tier] = { cuts: allCuts, best: bestCut, completed: true };
+
+      if (data.lastPlayedDate !== dateKey) {
+        const yKey = formatDateKey(addDays(getLocalToday(), -1));
+        data.streak = (data.lastPlayedDate === yKey) ? (data.streak || 0) + 1 : 1;
+        data.lastPlayedDate = dateKey;
+      }
+      saveData(data);
+    }
+
+    function loadTierPuzzle(tier, isChallenge, customShape) {
+      cancelAutoAdvance();
+      currentTier = tier;
+      challengeMode = !!isChallenge;
+      isCustomShapePractice = !!customShape;
+      currentShape = customShape || getShapeForDayIndex(activeDayIndex, tier);
+
+      cuts = [];
+      isTierComplete = false;
+      activeDisplayCut = null;
+      showSolution5050 = false;
+      solution5050Line = null;
+      sepProgress = 0;
+      confettiParticles = [];
+
+      buildShapeMask(currentShape);
+
+      if (!challengeMode && !isCustomShapePractice) {
+        const dayLog = getSavedDayLog(formatDateKey(activeDate));
+        if (dayLog[tier] && dayLog[tier].completed) {
+          cuts = dayLog[tier].cuts || [];
+          isTierComplete = true;
+          activeDisplayCut = dayLog[tier].best;
+          sepProgress = 1;
+        }
+      }
+
+      updateAllUI();
+      renderCanvas();
+    }
+
+    function selectTier(tier) {
+      challengeMode = false;
+      challengeTarget = null;
+      loadTierPuzzle(tier, false, null);
+    }
+
+    function getBestCut() {
+      if (cuts.length === 0) return null;
+      let best = cuts[0];
+      for (let i = 1; i < cuts.length; i++) {
+        if (cuts[i].dev < best.dev) best = cuts[i];
+      }
+      return best;
+    }
+
+    function prepareNextCut() {
+      if (isTierComplete) return;
+      activeDisplayCut = null;
+      sepProgress = 0;
+      document.getElementById('btnQuickNextCut').classList.add('hidden');
+      renderCanvas();
+    }
+
+    function showCanvasHint(msg) {
+      const pill = document.getElementById('canvasHintPill');
+      pill.textContent = msg;
+      pill.classList.remove('opacity-0');
+      clearTimeout(pill._t);
+      pill._t = setTimeout(function() { pill.classList.add('opacity-0'); }, 1500);
+    }
+
+    function spawnConfetti() {
+      const colors = ['#D95D39', '#2B5B6C', '#C89B3C', '#3F7D58', '#1A1816'];
+      confettiParticles = [];
+      for (let i = 0; i < 44; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 0.65 + Math.random() * 1.4;
+        confettiParticles.push({
+          x: 50, y: 50,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.6,
+          size: 1.4 + Math.random() * 1.4,
+          rot: Math.random() * Math.PI, vrot: (Math.random() - 0.5) * 0.25,
+          tilt: Math.random() * Math.PI, vtilt: 0.12 + Math.random() * 0.14,
+          kind: i % 3, color: colors[i % colors.length], life: 1
+        });
+      }
+    }
+
+    function handleCutRelease(p1, p2, pixelDist) {
+      if (pixelDist < 20) {
+        showCanvasHint('Slice through the shape');
+        renderCanvas();
+        return;
+      }
+      const line = lineFromPoints(p1, p2);
+      const evalRes = evaluateCutLine(line.nx, line.ny, line.d);
+      if (evalRes.pctA < 0.2 || evalRes.pctB < 0.2) {
+        showCanvasHint('Slice through the shape');
+        renderCanvas();
+        return;
+      }
+
+      const roundedA = Math.round(evalRes.pctA * 10) / 10;
+      const roundedB = Math.round((100 - roundedA) * 10) / 10;
+      const cutObj = {
+        nx: line.nx, ny: line.ny, d: line.d,
+        pctA: roundedA, pctB: roundedB, dev: Math.abs(50 - evalRes.pctA),
+        cxA: evalRes.cxA, cyA: evalRes.cyA, cxB: evalRes.cxB, cyB: evalRes.cyB
+      };
+
+      cuts.push(cutObj);
+      activeDisplayCut = cutObj;
+      sepProgress = 0;
+      sepAnimStart = performance.now();
+      SFX.slice();
+
+      const meta = getMedalMeta(cutObj.dev);
+      if (meta.perfect) {
+        spawnConfetti();
+        setTimeout(function() { SFX.fanfare(); }, 160);
+      } else if (cutObj.dev <= 1.0) {
+        setTimeout(function() { SFX.chime(); }, 160);
+      }
+
+      if (meta.perfect || cuts.length >= MAX_CUTS) {
+        isTierComplete = true;
+        const best = getBestCut();
+        activeDisplayCut = best;
+
+        if (!challengeMode && !isCustomShapePractice) {
+          const dateKey = formatDateKey(activeDate);
+          if (previewDayOffset !== 0) {
+            if (!previewSessionCache[dateKey]) previewSessionCache[dateKey] = {};
+            previewSessionCache[dateKey][currentTier] = { cuts: cuts.slice(), best: best, completed: true };
+          } else {
+            saveTierResult(dateKey, currentTier, cuts.slice(), best);
+          }
+
+          if (currentTier === 'Easy') startAutoAdvance('Medium', 2200);
+          else if (currentTier === 'Medium') startAutoAdvance('Hard', 2200);
+          else if (currentTier === 'Hard') startAutoAdvance('Summary', 1800);
+        }
+      }
+
+      updateAllUI();
+      requestAnimationFrame(animateFrame);
+    }
+
+    // Auto-Advance Controls
+    function startAutoAdvance(action, durationMs) {
+      cancelAutoAdvance();
+      autoAdvAction = action;
+      autoAdvDuration = durationMs;
+      autoAdvPaused = false;
+      autoAdvElapsed = 0;
+      autoAdvStart = performance.now();
+
+      const bar = document.getElementById('autoAdvanceBar');
+      const title = document.getElementById('autoAdvanceTitle');
+      const sub = document.getElementById('autoAdvanceSub');
+      const nextLbl = document.getElementById('autoNextLabel');
+
+      if (action === 'Medium') { title.textContent = 'Easy Complete · Next: Medium'; nextLbl.textContent = 'Next'; }
+      else if (action === 'Hard') { title.textContent = 'Medium Complete · Next: Hard'; nextLbl.textContent = 'Next'; }
+      else { title.textContent = 'All 3 Splits Complete'; nextLbl.textContent = 'Summary'; }
+
+      sub.textContent = 'Advancing automatically...';
+      document.getElementById('autoPauseIcon').innerHTML = SVG_ICONS.pause;
+      document.getElementById('autoPauseLabel').textContent = 'Pause';
+      bar.classList.remove('hidden');
+      tickAutoAdvance();
+    }
+
+    function tickAutoAdvance() {
+      if (!autoAdvAction || autoAdvPaused) return;
+      const elapsed = autoAdvElapsed + (performance.now() - autoAdvStart);
+      document.getElementById('autoAdvanceFill').style.width = Math.min(100, (elapsed / autoAdvDuration) * 100) + '%';
+      if (elapsed >= autoAdvDuration) executeAutoAdvanceNow();
+      else autoAdvTimer = requestAnimationFrame(tickAutoAdvance);
+    }
+
+    function pauseAutoAdvance() {
+      if (!autoAdvAction || autoAdvPaused) return;
+      autoAdvPaused = true;
+      autoAdvElapsed += performance.now() - autoAdvStart;
+      if (autoAdvTimer) cancelAnimationFrame(autoAdvTimer);
+      document.getElementById('autoPauseIcon').innerHTML = SVG_ICONS.play;
+      document.getElementById('autoPauseLabel').textContent = 'Resume';
+      document.getElementById('autoAdvanceSub').textContent = 'Paused — take your time';
+    }
+
+    function toggleAutoAdvancePause() {
+      if (!autoAdvAction) return;
+      if (autoAdvPaused) {
+        autoAdvPaused = false;
+        autoAdvStart = performance.now();
+        document.getElementById('autoPauseIcon').innerHTML = SVG_ICONS.pause;
+        document.getElementById('autoPauseLabel').textContent = 'Pause';
+        document.getElementById('autoAdvanceSub').textContent = 'Advancing automatically...';
+        tickAutoAdvance();
+      } else {
+        pauseAutoAdvance();
+      }
+    }
+
+    function executeAutoAdvanceNow() {
+      const act = autoAdvAction;
+      cancelAutoAdvance();
+      if (act === 'Medium') selectTier('Medium');
+      else if (act === 'Hard') selectTier('Hard');
+      else if (act === 'Summary') openSummaryModal();
+    }
+
+    function cancelAutoAdvance() {
+      if (autoAdvTimer) cancelAnimationFrame(autoAdvTimer);
+      autoAdvTimer = null; autoAdvAction = null; autoAdvPaused = false;
+      document.getElementById('autoAdvanceBar').classList.add('hidden');
+      document.getElementById('autoAdvanceFill').style.width = '0%';
+    }
+
+    function easeOutBack(t) {
+      const c1 = 1.4, c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function animateFrame(now) {
+      let more = false;
+      if (activeDisplayCut && sepProgress < 1) {
+        const t = Math.min(1, (now - sepAnimStart) / 420);
+        sepProgress = t < 1 ? easeOutBack(t) : 1;
+        if (t < 1) more = true;
+      }
+      if (confettiParticles.length > 0) {
+        for (let i = 0; i < confettiParticles.length; i++) {
+          const p = confettiParticles[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.rot += p.vrot; p.tilt += p.vtilt; p.life -= 0.015;
+        }
+        confettiParticles = confettiParticles.filter(function(p) { return p.life > 0; });
+        if (confettiParticles.length > 0) more = true;
+      }
+      renderCanvas();
+      if (more) requestAnimationFrame(animateFrame);
+    }
+
+    // Pointer Events (Touch + Mouse)
+    canvas.addEventListener('pointerdown', function(e) {
+      e.preventDefault();
+      if (isTierComplete) return;
+      if (activeDisplayCut && sepProgress < 0.85) return;
+      if (activeDisplayCut) {
+        activeDisplayCut = null; sepProgress = 0;
+        document.getElementById('btnQuickNextCut').classList.add('hidden');
+      }
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      isDragging = true;
+      dragStartClient = { x: e.clientX, y: e.clientY };
+      dragStart = clientToNorm(e.clientX, e.clientY);
+      dragCurr = { x: dragStart.x, y: dragStart.y };
+      SFX.tick();
+      renderCanvas();
+    });
+
+    canvas.addEventListener('pointermove', function(e) {
+      if (!isDragging) return;
+      e.preventDefault();
+      dragCurr = clientToNorm(e.clientX, e.clientY);
+      renderCanvas();
+    });
+
+    canvas.addEventListener('touchmove', function(e) {
+      if (isDragging) e.preventDefault();
+    }, { passive: false });
+
+    canvas.addEventListener('pointerup', function(e) {
+      if (!isDragging) return;
+      e.preventDefault();
+      isDragging = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+      const endPt = clientToNorm(e.clientX, e.clientY);
+      const pxDist = dragStartClient ? Math.hypot(e.clientX - dragStartClient.x, e.clientY - dragStartClient.y) : 0;
+      const startPt = dragStart;
+      dragStart = null; dragCurr = null; dragStartClient = null;
+      handleCutRelease(startPt, endPt, pxDist);
+    });
+
+    canvas.addEventListener('pointercancel', function() {
+      isDragging = false; dragStart = null; dragCurr = null; dragStartClient = null;
+      renderCanvas();
+    });
+
+    // =========================================================================
+    // 8. CANVAS RENDERING
+    // =========================================================================
+    function getExtendedLineEndpoints(nx, ny, d) {
+      const px = -nx * d, py = -ny * d, tx = ny, ty = -nx, L = 220;
+      return { x1: px - tx * L, y1: py - ty * L, x2: px + tx * L, y2: py + ty * L };
+    }
+
+    function clipHalfPlane(c, nx, ny, d, side) {
+      const pts = getExtendedLineEndpoints(nx, ny, d);
+      const ex = nx * side * 240, ey = ny * side * 240;
+      c.beginPath();
+      c.moveTo(pts.x1, pts.y1); c.lineTo(pts.x2, pts.y2);
+      c.lineTo(pts.x2 + ex, pts.y2 + ey); c.lineTo(pts.x1 + ex, pts.y1 + ey);
+      c.closePath();
+      c.clip();
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function drawPercentageBadge(c, x, y, text, bgColor) {
+      const padX = 2.4, h = 6.6;
+      c.font = '700 3.5px "JetBrains Mono", monospace';
+      const w = Math.max(14, c.measureText(text).width + padX * 2);
+      const cx = Math.max(w / 2 + 2.5, Math.min(100 - w / 2 - 2.5, x));
+      const cy = Math.max(h / 2 + 2.5, Math.min(100 - h / 2 - 2.5, y));
+      c.save();
+      c.fillStyle = bgColor;
+      c.strokeStyle = '#FFFFFF';
+      c.lineWidth = 0.55;
+      roundRectPath(c, cx - w / 2, cy - h / 2, w, h, 2.2);
+      c.fill(); c.stroke();
+      c.fillStyle = '#FFFFFF';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(text, cx, cy + 0.15);
+      c.restore();
+    }
+
+    function drawScissorTip(c, x, y, angle) {
+      const px = 100 / Math.max(260, canvasSize);
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+      c.shadowColor = 'rgba(26, 24, 22, 0.28)';
+      c.shadowBlur = 6 * px;
+      c.shadowOffsetY = 1.5 * px;
+      c.fillStyle = '#FFFFFF';
+      c.strokeStyle = '#E04F26';
+      c.lineWidth = 2 * px;
+      c.beginPath(); c.arc(0, 0, 12 * px, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.shadowColor = 'transparent';
+      c.strokeStyle = '#E04F26';
+      c.lineWidth = 2.1 * px;
+      c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-5.5 * px, -3.5 * px); c.lineTo(6.2 * px, 2.4 * px); c.stroke();
+      c.beginPath(); c.moveTo(-5.5 * px, 3.5 * px); c.lineTo(6.2 * px, -2.4 * px); c.stroke();
+      c.restore();
+    }
+
+    function drawGhostCutLines(c) {
+      if (cuts.length === 0 || activeDisplayCut) return;
+      const px = 100 / Math.max(260, canvasSize);
+      for (let idx = 0; idx < cuts.length; idx++) {
+        const gc = cuts[idx];
+        const pts = getExtendedLineEndpoints(gc.nx, gc.ny, gc.d);
+        c.save();
+        c.lineCap = 'round';
+        // Crisp white outer halo so ghost cuts stay readable across the dark silhouette
+        c.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        c.lineWidth = 4 * px;
+        c.setLineDash([]);
+        c.beginPath(); c.moveTo(pts.x1, pts.y1); c.lineTo(pts.x2, pts.y2); c.stroke();
+
+        // Medium slate-teal dashed core
+        c.strokeStyle = 'rgba(43, 91, 108, 0.85)';
+        c.lineWidth = 1.75 * px;
+        c.setLineDash([5 * px, 4 * px]);
+        c.beginPath(); c.moveTo(pts.x1, pts.y1); c.lineTo(pts.x2, pts.y2); c.stroke();
+
+        const ptx = -gc.nx * gc.d, pty = -gc.ny * gc.d, tx = gc.ny, ty = -gc.nx;
+        const dot = (50 - ptx) * tx + (50 - pty) * ty;
+        const offset = idx === 0 ? -36 : 36;
+        const mx = Math.max(11, Math.min(89, ptx + tx * (dot + offset)));
+        const my = Math.max(6, Math.min(94, pty + ty * (dot + offset)));
+
+        const label = gc.pctA.toFixed(1) + '/' + gc.pctB.toFixed(1);
+        c.font = '600 2.7px "JetBrains Mono", monospace';
+        const tw = c.measureText(label).width + 2.8;
+        c.fillStyle = 'rgba(245, 242, 235, 0.96)';
+        c.strokeStyle = 'rgba(43, 91, 108, 0.45)';
+        c.setLineDash([]); c.lineWidth = 0.35;
+        roundRectPath(c, mx - tw / 2, my - 2.4, tw, 4.8, 1.3);
+        c.fill(); c.stroke();
+        c.fillStyle = '#1F4755';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(label, mx, my + 0.15);
+        c.restore();
+      }
+    }
+
+    function renderCanvas() {
+      if (!currentShape) return;
+      const px = 100 / Math.max(260, canvasSize);
+      ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+      ctx.clearRect(0, 0, canvasSize, canvasSize);
+
+      ctx.save();
+      ctx.scale(canvasSize / 100, canvasSize / 100);
+
+      // Subtle architectural dot grid
+      ctx.fillStyle = 'rgba(26, 24, 22, 0.06)';
+      for (let gx = 6; gx < 98; gx += 6) {
+        for (let gy = 6; gy < 98; gy += 6) ctx.fillRect(gx, gy, 0.4, 0.4);
+      }
+
+      if (activeDisplayCut) {
+        const cut = activeDisplayCut;
+        const shift = 2.8 * sepProgress;
+
+        // Terracotta Half
+        ctx.save();
+        ctx.translate(-cut.nx * shift, -cut.ny * shift);
+        clipHalfPlane(ctx, cut.nx, cut.ny, cut.d, -1);
+        drawTintedShape(ctx, '#D95D39');
+        ctx.restore();
+
+        // Deep Slate Teal Half
+        ctx.save();
+        ctx.translate(cut.nx * shift, cut.ny * shift);
+        clipHalfPlane(ctx, cut.nx, cut.ny, cut.d, 1);
+        drawTintedShape(ctx, '#2B5B6C');
+        ctx.restore();
+
+        // Cut line seam
+        const pts = getExtendedLineEndpoints(cut.nx, cut.ny, cut.d);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(26, 24, 22, 0.32)';
+        ctx.lineWidth = 0.42; ctx.setLineDash([1.4, 1.4]);
+        ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
+        ctx.restore();
+
+        // Golden 50/50 Solution Reveal Line (White casing + Amber-Gold dashed core)
+        if (showSolution5050 && solution5050Line) {
+          const sPts = getExtendedLineEndpoints(solution5050Line.nx, solution5050Line.ny, solution5050Line.d);
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 5.5 * px;
+          ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(sPts.x1, sPts.y1); ctx.lineTo(sPts.x2, sPts.y2); ctx.stroke();
+
+          ctx.strokeStyle = '#D97706';
+          ctx.lineWidth = 2.5 * px;
+          ctx.setLineDash([7 * px, 5 * px]);
+          ctx.beginPath(); ctx.moveTo(sPts.x1, sPts.y1); ctx.lineTo(sPts.x2, sPts.y2); ctx.stroke();
+          ctx.restore();
+
+          const ptx = -solution5050Line.nx * solution5050Line.d, pty = -solution5050Line.ny * solution5050Line.d;
+          const tx = solution5050Line.ny, ty = -solution5050Line.nx;
+          const dot = (50 - ptx) * tx + (50 - pty) * ty;
+          drawPercentageBadge(ctx, ptx + tx * (dot - 32), pty + ty * (dot - 32), '50 / 50', '#D97706');
+        }
+
+        if (sepProgress > 0.25) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, (sepProgress - 0.25) / 0.5);
+          drawPercentageBadge(ctx, cut.cxA - cut.nx * shift, cut.cyA - cut.ny * shift, cut.pctA.toFixed(1) + '%', '#B84726');
+          drawPercentageBadge(ctx, cut.cxB + cut.nx * shift, cut.cyB + cut.ny * shift, cut.pctB.toFixed(1) + '%', '#1F4755');
+          ctx.restore();
+        }
+      } else {
+        drawTintedShape(ctx, '#1A1816');
+        drawGhostCutLines(ctx);
+      }
+
+      // Live Dragging Cut Line (High-Contrast White Halo + Vivid Vermilion-Terracotta Core)
+      if (isDragging && dragStart && dragCurr) {
+        const line = lineFromPoints(dragStart, dragCurr);
+        if (line.len > 2) {
+          const pts = getExtendedLineEndpoints(line.nx, line.ny, line.d);
+          ctx.save();
+          ctx.lineCap = 'round';
+          // Extended guide line: white outer halo
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 5 * px;
+          ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
+
+          // Extended guide line: bright vermilion-terracotta dashed core
+          ctx.strokeStyle = '#E04F26';
+          ctx.lineWidth = 2 * px;
+          ctx.setLineDash([7 * px, 5 * px]);
+          ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        // Active segment between start and cursor: crisp white casing
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 6.5 * px;
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(dragStart.x, dragStart.y); ctx.lineTo(dragCurr.x, dragCurr.y); ctx.stroke();
+
+        // Active segment: vivid vermilion-terracotta solid core
+        ctx.strokeStyle = '#E04F26';
+        ctx.lineWidth = 3 * px;
+        ctx.beginPath(); ctx.moveTo(dragStart.x, dragStart.y); ctx.lineTo(dragCurr.x, dragCurr.y); ctx.stroke();
+
+        // Start anchor dot: white outer ring + #E04F26 center dot
+        ctx.beginPath(); ctx.arc(dragStart.x, dragStart.y, 5.5 * px, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.beginPath(); ctx.arc(dragStart.x, dragStart.y, 3.2 * px, 0, Math.PI * 2);
+        ctx.fillStyle = '#E04F26'; ctx.fill();
+
+        // End cursor badge: rotating scissor-blade badge
+        const ang = Math.atan2(dragCurr.y - dragStart.y, dragCurr.x - dragStart.x);
+        drawScissorTip(ctx, dragCurr.x, dragCurr.y, ang);
+        ctx.restore();
+      }
+
+      // 3D-Tumbling Geometric Paper Confetti
+      for (let i = 0; i < confettiParticles.length; i++) {
+        const p = confettiParticles[i];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(1, Math.cos(p.tilt));
+        ctx.fillStyle = p.color;
+        if (p.kind === 0) ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        else if (p.kind === 1) {
+          ctx.beginPath();
+          ctx.moveTo(0, -p.size * 0.6); ctx.lineTo(p.size * 0.6, 0);
+          ctx.lineTo(0, p.size * 0.6); ctx.lineTo(-p.size * 0.6, 0);
+          ctx.closePath(); ctx.fill();
+        } else {
+          ctx.fillRect(-p.size * 0.8, -p.size * 0.25, p.size * 1.6, p.size * 0.5);
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 9. UI UPDATES, 50/50 TOGGLE & PASS-THE-PHONE CHALLENGE
+    // =========================================================================
+    function updateAllUI() {
+      const dateKey = formatDateKey(activeDate);
+      const dayLog = getSavedDayLog(dateKey);
+      const data = loadData();
+
+      document.getElementById('dailyNumberPill').textContent = '#' + (activeDayIndex + 1);
+      document.getElementById('headerDateText').textContent = formatDisplayDate(activeDate);
+      document.getElementById('headerStreak').textContent = (data.streak || 0) + 'd';
+
+      const prevBanner = document.getElementById('previewModeBanner');
+      if (previewDayOffset !== 0) {
+        prevBanner.classList.remove('hidden');
+        document.getElementById('previewModeLabel').textContent = 'Previewing #' + (activeDayIndex + 1) + ' · ' + formatDisplayDate(activeDate);
+      } else {
+        prevBanner.classList.add('hidden');
+      }
+
+      const completedCount = ['Easy', 'Medium', 'Hard'].filter(function(t) { return dayLog[t] && dayLog[t].completed; }).length;
+      document.getElementById('btnHeaderShare').classList.toggle('hidden', completedCount === 0);
+
+      const chBanner = document.getElementById('challengeBanner');
+      if (challengeMode && challengeTarget) {
+        chBanner.classList.remove('hidden');
+        document.getElementById('challengeTargetText').textContent =
+          'Beat ' + challengeTarget.pctA.toFixed(1) + '% / ' + challengeTarget.pctB.toFixed(1) + '% in 3 fresh cuts';
+      } else {
+        chBanner.classList.add('hidden');
+      }
+
+      ['Easy', 'Medium', 'Hard'].forEach(function(tier) {
+        const tab = document.getElementById('tab-' + tier);
+        const badge = document.getElementById('badge-' + tier);
+        const isActive = !challengeMode && !isCustomShapePractice && currentTier === tier;
+        const entry = dayLog[tier];
+
+        tab.className = isActive
+          ? 'py-1.5 px-1 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 bg-white text-[#1A1816] shadow-xs'
+          : 'py-1.5 px-1 rounded-xl text-xs font-semibold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[#6B655E]';
+
+        if (entry && entry.completed && entry.best) {
+          const m = getMedalMeta(entry.best.dev);
+          badge.innerHTML = getMedalSVG(m.key, 11) + '<span>±' + entry.best.dev.toFixed(1) + '%</span>';
+        } else {
+          badge.innerHTML = '';
+        }
+      });
+
+      document.getElementById('shapeTitle').textContent = currentShape.name;
+      const best = getBestCut();
+      document.getElementById('bestSplitReadout').textContent = best
+        ? best.pctA.toFixed(1) + '% / ' + best.pctB.toFixed(1) + '%'
+        : '—';
+
+      const hintEl = document.getElementById('statusHint');
+      const quickNext = document.getElementById('btnQuickNextCut');
+      if (cuts.length === 0) {
+        hintEl.textContent = 'Drag one straight line to split 50 / 50';
+        quickNext.classList.add('hidden'); quickNext.classList.remove('flex');
+      } else if (!isTierComplete) {
+        hintEl.textContent = 'Cut ' + cuts.length + ' of ' + MAX_CUTS + ' · drag again';
+        const showQ = !!activeDisplayCut;
+        quickNext.classList.toggle('hidden', !showQ);
+        quickNext.classList.toggle('flex', showQ);
+      } else {
+        hintEl.textContent = best && getMedalMeta(best.dev).perfect
+          ? 'Exact 50.0% / 50.0% — Bullseye Split'
+          : 'Complete · Best cut shown';
+        quickNext.classList.add('hidden'); quickNext.classList.remove('flex');
+      }
+
+      for (let i = 0; i < MAX_CUTS; i++) {
+        const chip = document.getElementById('chip-' + i);
+        const val = document.getElementById('chipVal-' + i);
+        const c = cuts[i];
+        if (c) {
+          const isBest = best && c === best;
+          val.textContent = c.pctA.toFixed(1) + ' / ' + c.pctB.toFixed(1);
+          val.className = isBest
+            ? 'font-mono-num text-xs font-extrabold text-[#1A1816] mt-0.5 whitespace-nowrap'
+            : 'font-mono-num text-xs font-bold text-[#6B655E] mt-0.5 whitespace-nowrap';
+          chip.className = isBest
+            ? 'bg-white rounded-xl py-2 px-1 border-2 border-[#1A1816] text-center'
+            : 'bg-white rounded-xl py-2 px-1 border border-[#E5E0D5] text-center';
+        } else {
+          val.textContent = isTierComplete ? 'Skipped' : '—';
+          val.className = 'font-mono-num text-xs font-semibold text-[#A8A29E] mt-0.5 whitespace-nowrap';
+          chip.className = 'bg-white/75 rounded-xl py-2 px-1 border border-[#E5E0D5] text-center';
+        }
+      }
+
+      const panel = document.getElementById('tierActionPanel');
+      if (isTierComplete && best) {
+        panel.classList.remove('hidden');
+        const m = getMedalMeta(best.dev);
+        document.getElementById('tierMedalSlot').innerHTML = getMedalSVG(m.key, 20);
+        document.getElementById('tierRankBadge').textContent = m.label;
+        document.getElementById('tierRankBadge').style.color = m.color;
+        document.getElementById('tierSummaryLine').textContent =
+          best.pctA.toFixed(1) + '% / ' + best.pctB.toFixed(1) + '% (±' + best.dev.toFixed(1) + '%)';
+        document.getElementById('btnToggle5050Text').textContent = showSolution5050 ? 'Hide 50/50 Cut' : 'See 50/50 Cut';
+
+        const verdictEl = document.getElementById('challengeVerdict');
+        if (challengeMode && challengeTarget) {
+          verdictEl.classList.remove('hidden');
+          if (best.dev < challengeTarget.dev - 0.01) {
+            verdictEl.textContent = 'Challenger wins — beat ' + challengeTarget.pctA.toFixed(1) + '% / ' + challengeTarget.pctB.toFixed(1) + '%';
+            verdictEl.className = 'rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800';
+          } else if (Math.abs(best.dev - challengeTarget.dev) <= 0.01) {
+            verdictEl.textContent = 'Dead tie at ' + best.pctA.toFixed(1) + '% / ' + best.pctB.toFixed(1) + '%';
+            verdictEl.className = 'rounded-xl px-3 py-2 bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800';
+          } else {
+            verdictEl.textContent = 'Original player holds the crown (' + challengeTarget.pctA.toFixed(1) + '% / ' + challengeTarget.pctB.toFixed(1) + '%)';
+            verdictEl.className = 'rounded-xl px-3 py-2 bg-[#F5F2EB] border border-[#E5E0D5] text-xs font-bold text-[#1A1816]';
+          }
+        } else {
+          verdictEl.classList.add('hidden');
+        }
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    function toggleSolution5050() {
+      pauseAutoAdvance();
+      const best = getBestCut();
+      if (!best) return;
+      showSolution5050 = !showSolution5050;
+      if (showSolution5050) {
+        const exactD = findExact5050Offset(best.nx, best.ny);
+        solution5050Line = { nx: best.nx, ny: best.ny, d: exactD };
+        SFX.tick();
+      }
+      updateAllUI();
+      renderCanvas();
+    }
+
+    function startChallengeMode() {
+      pauseAutoAdvance();
+      const best = getBestCut();
+      if (!best) return;
+      challengeTarget = { dev: best.dev, pctA: best.pctA, pctB: best.pctB };
+      loadTierPuzzle(currentTier, true, isCustomShapePractice ? currentShape : null);
+      showToast('Pass the phone — 3 fresh cuts to beat the score.');
+    }
+
+    function exitChallengeMode() {
+      challengeMode = false;
+      challengeTarget = null;
+      loadTierPuzzle(currentTier, false, null);
+    }
+
+    // =========================================================================
+    // 10. DAILY SUMMARY, SHARE TEXT & 2x RETINA (1440x1040) PNG EXPORT
+    // =========================================================================
+    function openSummaryModal() {
+      cancelAutoAdvance();
+      const dateKey = formatDateKey(activeDate);
+      const dayLog = getSavedDayLog(dateKey);
+
+      document.getElementById('sumDayNum').textContent = '#' + (activeDayIndex + 1);
+      document.getElementById('sumDateStr').textContent = formatDisplayDate(activeDate).toUpperCase();
+
+      const container = document.getElementById('sumBarsContainer');
+      container.innerHTML = '';
+      let totalDev = 0, count = 0;
+
+      ['Easy', 'Medium', 'Hard'].forEach(function(tier) {
+        const shape = getShapeForDayIndex(activeDayIndex, tier);
+        const entry = dayLog[tier];
+        const done = !!(entry && entry.completed && entry.best);
+        const row = document.createElement('div');
+        row.className = 'space-y-1.5';
+
+        if (done) {
+          const b = entry.best;
+          const m = getMedalMeta(b.dev);
+          totalDev += b.dev; count++;
+          row.innerHTML =
+            '<div class="flex items-center justify-between text-xs">' +
+              '<div class="flex items-center gap-1.5 min-w-0">' +
+                getMedalSVG(m.key, 15) +
+                '<span class="font-bold text-[#1A1816]">' + tier + '</span>' +
+                '<span class="text-[#6B655E] truncate">· ' + shape.name + '</span>' +
+              '</div>' +
+              '<span class="font-mono-num font-bold text-[#1A1816] shrink-0">' + b.pctA.toFixed(1) + '% / ' + b.pctB.toFixed(1) + '%</span>' +
+            '</div>' +
+            '<div class="relative h-3.5 w-full rounded-full overflow-hidden flex bg-[#EFECE4]">' +
+              '<div style="width:' + b.pctA + '%" class="h-full bg-[#D95D39]"></div>' +
+              '<div style="width:' + b.pctB + '%" class="h-full bg-[#2B5B6C]"></div>' +
+              '<div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[2px] bg-white"></div>' +
+            '</div>';
+        } else {
+          row.innerHTML =
+            '<div class="flex items-center justify-between text-xs">' +
+              '<div class="flex items-center gap-1.5 min-w-0">' +
+                '<span class="font-bold text-[#6B655E]">' + tier + '</span>' +
+                '<span class="text-[#A8A29E] truncate">· ' + shape.name + '</span>' +
+              '</div>' +
+              '<span class="font-mono-num text-[#A8A29E]">Not played</span>' +
+            '</div>' +
+            '<div class="relative h-3.5 w-full rounded-full bg-[#EFECE4]">' +
+              '<div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[2px] bg-white"></div>' +
+            '</div>';
+        }
+        container.appendChild(row);
+      });
+
+      document.getElementById('sumAvgError').textContent = count > 0 ? '±' + (totalDev / count).toFixed(1) + '%' : '—';
+      updateCountdown();
+
+      const modal = document.getElementById('summaryModal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function closeSummaryModal() {
+      const modal = document.getElementById('summaryModal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    function buildTypographicText() {
+      const dateKey = formatDateKey(activeDate);
+      const dayLog = getSavedDayLog(dateKey);
+      const data = loadData();
+      const lines = ['Splitle #' + (activeDayIndex + 1) + ' · ' + formatDisplayDate(activeDate)];
+      let totalDev = 0, count = 0;
+
+      ['Easy', 'Medium', 'Hard'].forEach(function(tier) {
+        const entry = dayLog[tier];
+        if (entry && entry.completed && entry.best) {
+          const b = entry.best;
+          const m = getMedalMeta(b.dev);
+          totalDev += b.dev; count++;
+          const nA = Math.max(1, Math.min(9, Math.round(b.pctA / 10)));
+          const bar = '[' + '■'.repeat(nA) + '|' + '■'.repeat(10 - nA) + ']';
+          lines.push(m.glyph + ' ' + tier.padEnd(6, ' ') + ' ' + bar + ' ' + b.pctA.toFixed(1) + '/' + b.pctB.toFixed(1) + '%');
+        } else {
+          lines.push('× ' + tier.padEnd(6, ' ') + ' [          ] —');
+        }
+      });
+
+      if (count > 0) lines.push('Avg ±' + (totalDev / count).toFixed(1) + '% · Streak ' + (data.streak || 0) + 'd');
+      return lines.join('\n');
+    }
+
+    function copyTypographicSummary() {
+      const ta = document.createElement('textarea');
+      ta.value = buildTypographicText();
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Share text copied!');
+      } catch (e) {
+        showToast('Could not copy');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadShareCardPNG() {
+      const out = document.createElement('canvas');
+      out.width = 1440;
+      out.height = 1040;
+      const c = out.getContext('2d');
+      const dateKey = formatDateKey(activeDate);
+      const dayLog = getSavedDayLog(dateKey);
+      const data = loadData();
+
+      c.fillStyle = '#F5F2EB';
+      c.fillRect(0, 0, 1440, 1040);
+
+      c.strokeStyle = '#1A1816';
+      c.lineWidth = 4;
+      roundRectPath(c, 48, 48, 1344, 944, 36);
+      c.stroke();
+
+      c.fillStyle = '#1A1816';
+      c.font = '800 62px "Fraunces", Georgia, serif';
+      c.textAlign = 'left';
+      c.fillText('Splitle #' + (activeDayIndex + 1), 108, 148);
+
+      c.fillStyle = '#6B655E';
+      c.font = '600 24px "JetBrains Mono", monospace';
+      c.fillText(formatDisplayDate(activeDate).toUpperCase() + '  ·  STREAK ' + (data.streak || 0) + 'D', 110, 194);
+
+      c.strokeStyle = '#D6D0C4';
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(108, 232); c.lineTo(1332, 232); c.stroke();
+
+      let totalDev = 0, count = 0;
+      ['Easy', 'Medium', 'Hard'].forEach(function(tier, idx) {
+        const y = 278 + idx * 200;
+        const shape = getShapeForDayIndex(activeDayIndex, tier);
+        const entry = dayLog[tier];
+        const done = !!(entry && entry.completed && entry.best);
+
+        c.fillStyle = '#FFFFFF';
+        c.strokeStyle = '#E5E0D5';
+        c.lineWidth = 2;
+        roundRectPath(c, 108, y, 1224, 170, 26);
+        c.fill(); c.stroke();
+
+        c.fillStyle = '#1A1816';
+        c.font = '700 32px "Fraunces", Georgia, serif';
+        c.textAlign = 'left';
+        c.fillText(tier + ' · ' + shape.name, 148, y + 62);
+
+        if (done) {
+          const b = entry.best;
+          const m = getMedalMeta(b.dev);
+          totalDev += b.dev; count++;
+
+          c.fillStyle = m.color;
+          c.font = '700 30px "JetBrains Mono", monospace';
+          c.textAlign = 'right';
+          c.fillText(m.glyph + '  ' + b.pctA.toFixed(1) + '% / ' + b.pctB.toFixed(1) + '%', 1292, y + 62);
+
+          const bx = 148, by = y + 98, bw = 1144, bh = 32;
+          c.save();
+          roundRectPath(c, bx, by, bw, bh, 16);
+          c.clip();
+          const wA = bw * (b.pctA / 100);
+          c.fillStyle = '#D95D39'; c.fillRect(bx, by, wA, bh);
+          c.fillStyle = '#2B5B6C'; c.fillRect(bx + wA, by, bw - wA, bh);
+          c.fillStyle = '#FFFFFF'; c.fillRect(bx + bw / 2 - 2, by, 4, bh);
+          c.restore();
+        } else {
+          c.fillStyle = '#A8A29E';
+          c.font = '600 28px "JetBrains Mono", monospace';
+          c.textAlign = 'right';
+          c.fillText('NOT PLAYED', 1292, y + 62);
+        }
+      });
+
+      c.fillStyle = '#1A1816';
+      c.font = '700 28px "JetBrains Mono", monospace';
+      c.textAlign = 'left';
+      c.fillText(count > 0 ? 'AVG ERROR: ±' + (totalDev / count).toFixed(1) + '%' : 'DAILY 50/50 SLICING GAME', 108, 938);
+
+      c.fillStyle = '#6B655E';
+      c.font = '600 22px "Plus Jakarta Sans", sans-serif';
+      c.textAlign = 'right';
+      c.fillText('SPLITLE · DAILY EDITION', 1332, 938);
+
+      const link = document.createElement('a');
+      link.download = 'splitle-daily-' + (activeDayIndex + 1) + '.png';
+      link.href = out.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Downloaded Splitle PNG share card');
+    }
+
+    // =========================================================================
+    // 11. ARCHIVE DRAWER, PAYWALL & DATE PREVIEW
+    // =========================================================================
+    function openInfoModal() {
+      const m = document.getElementById('infoModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeInfoModal() {
+      const m = document.getElementById('infoModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function openArchiveDrawer() {
+      renderArchiveDrawer();
+      const d = document.getElementById('archiveDrawer');
+      d.classList.remove('hidden'); d.classList.add('flex');
+    }
+    function closeArchiveDrawer() {
+      const d = document.getElementById('archiveDrawer');
+      d.classList.add('hidden'); d.classList.remove('flex');
+    }
+
+    function setArchiveTab(tab) {
+      archiveSubTab = tab;
+      document.getElementById('archTabDays').className = tab === 'days'
+        ? 'py-1.5 rounded-xl text-xs font-bold bg-white text-[#1A1816] border border-[#E5E0D5]'
+        : 'py-1.5 rounded-xl text-xs font-semibold text-[#6B655E] border border-transparent';
+      document.getElementById('archTabShapes').className = tab === 'shapes'
+        ? 'py-1.5 rounded-xl text-xs font-bold bg-white text-[#1A1816] border border-[#E5E0D5]'
+        : 'py-1.5 rounded-xl text-xs font-semibold text-[#6B655E] border border-transparent';
+      document.getElementById('catalogControls').classList.toggle('hidden', tab !== 'shapes');
+      renderArchiveDrawer();
+    }
+
+    function setCatalogFilter(tier) {
+      catalogFilter = tier;
+      ['All', 'Easy', 'Medium', 'Hard'].forEach(function(t) {
+        const el = document.getElementById('catFilter-' + t);
+        if (el) {
+          el.className = t === tier
+            ? 'py-1 rounded-lg text-[10px] font-bold bg-[#1A1816] text-[#F5F2EB]'
+            : 'py-1 rounded-lg text-[10px] font-semibold bg-white text-[#6B655E] border border-[#E5E0D5]';
+        }
+      });
+      renderArchiveDrawer();
+    }
+
+    function renderArchiveDrawer() {
+      const unlocked = isArchiveUnlocked();
+      document.getElementById('paywallCard').classList.toggle('hidden', unlocked);
+      document.getElementById('unlockedBanner').classList.toggle('hidden', !unlocked);
+      document.getElementById('drawerPreviewDate').textContent = formatDateKey(activeDate);
+
+      const list = document.getElementById('archiveList');
+      list.innerHTML = '';
+
+      if (archiveSubTab === 'days') {
+        for (let offset = 0; offset >= -6; offset--) {
+          const d = addDays(activeDate, offset);
+          const idx = getDayIndexForDate(d);
+          const isCurrent = offset === 0;
+          const locked = !isCurrent && !unlocked;
+
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl border p-3 ' + (isCurrent ? 'bg-white border-[#1A1816]' : 'bg-white/80 border-[#E5E0D5]');
+
+          let html =
+            '<div class="flex items-center justify-between mb-2">' +
+              '<div class="flex items-center gap-1.5">' +
+                '<span class="font-mono-num text-xs font-bold text-[#1A1816]">Day #' + (idx + 1) + '</span>' +
+                '<span class="text-[11px] text-[#6B655E]">' + formatDisplayDate(d) + '</span>' +
+              '</div>' +
+              (isCurrent ? '<span class="font-mono-num text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#1A1816] text-[#F5F2EB]">' + (previewDayOffset === 0 ? 'TODAY' : 'PREVIEW') + '</span>' : '') +
+            '</div><div class="space-y-1">';
+
+          ['Easy', 'Medium', 'Hard'].forEach(function(tier) {
+            const sh = getShapeForDayIndex(idx, tier);
+            const action = locked ? 'openPaywallModal()' : "jumpToArchivePuzzle(" + offset + ", '" + tier + "')";
+            html +=
+              '<button onclick="' + action + '" class="w-full text-left px-2.5 py-1.5 rounded-xl border border-[#EFECE4] hover:bg-[#F5F2EB] flex items-center justify-between gap-2">' +
+                '<div class="min-w-0 flex items-center gap-2">' +
+                  '<span class="font-mono-num text-[10px] font-bold uppercase w-12 text-[#6B655E]">' + tier + '</span>' +
+                  '<span class="text-xs font-semibold ' + (locked ? 'text-stone-400' : 'text-[#1A1816]') + ' truncate">' + sh.name + '</span>' +
+                '</div>' +
+                '<span class="shrink-0 text-stone-400">' + (locked ? SVG_ICONS.lock : SVG_ICONS.chevR) + '</span>' +
+              '</button>';
+          });
+          html += '</div>';
+          card.innerHTML = html;
+          list.appendChild(card);
+        }
+      } else {
+        const todayIds = {};
+        ['Easy', 'Medium', 'Hard'].forEach(function(t) { todayIds[getShapeForDayIndex(activeDayIndex, t).id] = true; });
+        const q = (document.getElementById('catalogSearch').value || '').trim().toLowerCase();
+        const tiersToShow = catalogFilter === 'All' ? ['Easy', 'Medium', 'Hard'] : [catalogFilter];
+
+        tiersToShow.forEach(function(tier) {
+          const matches = ALL_SHAPES[tier].filter(function(sh) {
+            return !q || sh.name.toLowerCase().indexOf(q) !== -1;
+          });
+          if (matches.length === 0) return;
+
+          const section = document.createElement('div');
+          section.innerHTML = '<p class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#6B655E] px-1 mb-1.5">' + tier + ' · ' + matches.length + ' Shapes</p>';
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-2 gap-1.5';
+
+          matches.forEach(function(sh) {
+            const isToday = !!todayIds[sh.id];
+            const locked = !isToday && !unlocked;
+            const btn = document.createElement('button');
+            btn.className = 'text-left px-2.5 py-2 rounded-xl bg-white border border-[#E5E0D5] hover:bg-[#F5F2EB] flex items-center justify-between gap-1.5';
+            btn.onclick = function() {
+              if (locked) openPaywallModal();
+              else {
+                closeArchiveDrawer();
+                loadTierPuzzle(tier, false, sh);
+              }
+            };
+            btn.innerHTML =
+              '<span class="text-xs font-semibold ' + (locked ? 'text-stone-400' : 'text-[#1A1816]') + ' truncate">' + sh.name + '</span>' +
+              (isToday
+                ? '<span class="font-mono-num text-[8px] font-bold px-1 py-0.5 rounded bg-[#1A1816] text-[#F5F2EB] shrink-0">TODAY</span>'
+                : (locked ? '<span class="text-stone-400 shrink-0">' + SVG_ICONS.lock + '</span>' : ''));
+            grid.appendChild(btn);
+          });
+          section.appendChild(grid);
+          list.appendChild(section);
+        });
+      }
+    }
+
+    function jumpToArchivePuzzle(offset, tier) {
+      previewDayOffset += offset;
+      activeDate = addDays(getLocalToday(), previewDayOffset);
+      activeDayIndex = getDayIndexForDate(activeDate);
+      closeArchiveDrawer();
+      selectTier(tier);
+    }
+
+    function shiftPreviewDay(delta) {
+      previewDayOffset += delta;
+      activeDate = addDays(getLocalToday(), previewDayOffset);
+      activeDayIndex = getDayIndexForDate(activeDate);
+      renderArchiveDrawer();
+      selectTier('Easy');
+    }
+
+    function resetToToday() {
+      previewDayOffset = 0;
+      activeDate = getLocalToday();
+      activeDayIndex = getDayIndexForDate(activeDate);
+      renderArchiveDrawer();
+      selectTier('Easy');
+    }
+
+    function openPaywallModal() {
+      const unlocked = isArchiveUnlocked();
+      document.getElementById('btnDevUnlock').textContent = unlocked
+        ? 'Developer Preview: Re-lock Archive'
+        : 'Developer Preview: Toggle Unlock';
+      const m = document.getElementById('paywallModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closePaywallModal() {
+      const m = document.getElementById('paywallModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function toggleDevUnlock() {
+      const data = loadData();
+      data.archiveUnlocked = !data.archiveUnlocked;
+      saveData(data);
+      closePaywallModal();
+      renderArchiveDrawer();
+      showToast(data.archiveUnlocked ? 'Splitle+ unlocked (Dev Preview)' : 'Splitle+ locked');
+    }
+
+    function updateCountdown() {
+      const now = new Date();
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const diff = Math.max(0, Math.floor((tomorrow - now) / 1000));
+      const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
+      const el = document.getElementById('sumCountdown');
+      if (el) el.textContent = h + ':' + m + ':' + s;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      setTimeout(function() { t.classList.add('opacity-0'); }, 2000);
+    }
+
+    // =========================================================================
+    // 12. ANTI-BLANK-CANVAS BOOTSTRAP
+    // =========================================================================
+    function bootApp() {
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+      selectTier('Easy');
+      resizeCanvas();
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(function() { resizeCanvas(); });
+        ro.observe(document.getElementById('stageWrap'));
+      }
+
+      requestAnimationFrame(function() {
+        resizeCanvas();
+        requestAnimationFrame(function() { resizeCanvas(); });
+      });
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('load', resizeCanvas);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>
