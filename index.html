@@ -4,13 +4,11 @@
   <meta charset="UTF-8" />
   <script defer src="/_vercel/insights/script.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Splitle — Daily 50/50 Slicing Game</title>
-  <meta name="description" content="Slice today's Easy, Medium, and Hard silhouettes into an exact 50/50 split in 3 tries. A new daily puzzle every day." />
-  <meta property="og:title" content="Splitle — Daily 50/50 Slicing Game" />
-  <meta property="og:description" content="Drag one straight line to split today's shapes into an exact 50.0% / 50.0% match. Play Easy, Medium, and Hard daily." />
+  <title>Splitle — Daily Slicing Game (50/50 · 70/30 · 25×4)</title>
+  <meta name="description" content="Slice Easy 50/50, hit Medium's daily target ratio (70/30), and quarter Hard into four 25% pieces. A new daily puzzle every day at splitle.net." />
+  <meta property="og:title" content="Splitle — Daily Slicing Game" />
+  <meta property="og:description" content="Split Easy 50/50, hit Medium's daily 70/30 ratio, and quarter Hard into four 25% pieces in 2 cuts." />
   <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#F5F2EB" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='7' fill='%23F5F2EB' stroke='%231A1816' stroke-width='2'/%3E%3Cpath d='M21 7A10 10 0 0 0 7 21L21 7Z' fill='%23D95D39' transform='translate(-0.6,-0.6)'/%3E%3Cpath d='M21 7A10 10 0 0 1 7 21L21 7Z' fill='%232B5B6C' transform='translate(0.6,0.6)'/%3E%3Cline x1='5' y1='23' x2='23' y2='5' stroke='%231A1816' stroke-width='1.8' stroke-dasharray='2.5 2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,10 +51,9 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Centered shell with mobile safe-area bottom clearance */
     .app-shell {
       width: 100%;
-      max-width: 480px;
+      max-width: 460px;
       margin: 0 auto;
       padding: 12px 16px calc(88px + env(safe-area-inset-bottom, 0px)) 16px;
       display: flex;
@@ -64,7 +61,6 @@
       gap: 10px;
     }
 
-    /* Uniform 32x32 header icon buttons */
     .hdr-btn {
       width: 32px;
       height: 32px;
@@ -93,11 +89,10 @@
       border-color: #2E2A26;
     }
 
-    /* Responsive viewport-aware square stage */
     .stage-wrap {
-      width: min(100%, 420px, 44dvh);
+      width: 100%;
+      max-width: 360px;
       aspect-ratio: 1 / 1;
-      min-height: 260px;
       margin: 0 auto;
       position: relative;
       background-color: #FFFFFF;
@@ -108,6 +103,12 @@
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
+    }
+
+    @media (min-width: 640px) {
+      .stage-wrap {
+        max-width: 400px;
+      }
     }
 
     #stageCanvas {
@@ -146,9 +147,8 @@
 <body>
 
   <div class="app-shell">
-    <!-- Zero-Overlap 2-Row Editorial Header -->
+    <!-- Compact 2-Row Editorial Header -->
     <header style="width: 100%;">
-      <!-- Row 1: Brand Emblem + Splitle Title | Uniform 32x32 Icon Buttons -->
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
           <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true" style="flex-shrink: 0;">
@@ -179,11 +179,9 @@
         </div>
       </div>
 
-      <!-- Row 2: #NNN · Mon D, YYYY | Streak: Xd + SVG Flame -->
       <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #6B655E; margin-top: 6px; padding-bottom: 8px; border-bottom: 1px solid #E5E0D5;">
         <div style="display: flex; align-items: center; gap: 6px; white-space: nowrap;">
           <span id="dailyNumberPill" class="font-mono-num" style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background-color: #1A1816; color: #F5F2EB;">#1</span>
-          <span aria-hidden="true">·</span>
           <span id="headerDateText" style="font-weight: 500;">Dec 2, 2026</span>
         </div>
         <div style="display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
@@ -209,36 +207,62 @@
     <section id="challengeBanner" class="hidden bg-[#2B5B6C] text-white rounded-xl px-3 py-2 flex items-center justify-between gap-2">
       <div class="min-w-0">
         <p class="font-mono-num text-[10px] uppercase tracking-wider text-amber-200 font-bold">Pass &amp; Challenge</p>
-        <p id="challengeTargetText" class="text-xs font-semibold truncate">Beat 49.5% / 50.5% in 3 fresh cuts</p>
+        <p id="challengeTargetText" class="text-xs font-semibold truncate">Beat ±0.5% error in 3 fresh tries</p>
       </div>
       <button onclick="exitChallengeMode()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold">Exit</button>
     </section>
 
-    <!-- Difficulty Switcher: [Easy] [Medium] [Hard] -->
+    <!-- Difficulty Switcher: [Easy 50/50] [Medium 70/30] [Hard 25×4] -->
     <section class="bg-[#E8E3D8] p-1 rounded-2xl grid grid-cols-3 gap-1 border border-[#DDD7C9]" role="tablist" aria-label="Daily Difficulty">
-      <button id="tab-Easy" onclick="selectTier('Easy')" class="py-1.5 px-1 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 bg-white text-[#1A1816] shadow-xs">
+      <button id="tab-Easy" onclick="selectTier('Easy')" class="py-1.5 px-1 rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 bg-white text-[#1A1816] shadow-xs">
         <span>Easy</span>
-        <span id="badge-Easy" class="inline-flex items-center justify-center gap-1 font-mono-num text-[10px] leading-none"></span>
+        <span id="badge-Easy" class="inline-flex items-center justify-center gap-1 font-mono-num text-[10px] leading-none text-[#6B655E]">50/50</span>
       </button>
-      <button id="tab-Medium" onclick="selectTier('Medium')" class="py-1.5 px-1 rounded-xl text-xs font-semibold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[#6B655E]">
+      <button id="tab-Medium" onclick="selectTier('Medium')" class="py-1.5 px-1 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-[#6B655E]">
         <span>Medium</span>
-        <span id="badge-Medium" class="inline-flex items-center justify-center gap-1 font-mono-num text-[10px] leading-none"></span>
+        <span id="badge-Medium" class="inline-flex items-center justify-center gap-1 font-mono-num text-[10px] leading-none text-[#6B655E]">70/30</span>
       </button>
-      <button id="tab-Hard" onclick="selectTier('Hard')" class="py-1.5 px-1 rounded-xl text-xs font-semibold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[#6B655E]">
+      <button id="tab-Hard" onclick="selectTier('Hard')" class="py-1.5 px-1 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-[#6B655E]">
         <span>Hard</span>
-        <span id="badge-Hard" class="inline-flex items-center justify-center gap-1 font-mono-num text-[10px] leading-none"></span>
+        <span id="badge-Hard" class="inline-flex items-center justify-center gap-1 font-mono-num text-[10px] leading-none text-[#6B655E]">25×4</span>
       </button>
     </section>
 
     <!-- Compact Shape Header Bar -->
     <section class="flex items-center justify-between gap-2 bg-white rounded-2xl px-3.5 py-2.5 border border-[#E5E0D5]">
       <div class="min-w-0 flex-1">
-        <h2 id="shapeTitle" class="font-serif-display text-base font-bold text-[#1A1816] leading-tight truncate">Pizza Slice</h2>
+        <div class="flex items-center gap-1.5 min-w-0">
+          <h2 id="shapeTitle" class="font-serif-display text-base font-bold text-[#1A1816] leading-tight truncate">Pizza Slice</h2>
+          <span id="goalPill" class="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#F5F2EB] border border-[#DDD7C9] text-[#D95D39] shrink-0">50/50</span>
+        </div>
         <p id="statusHint" class="text-[11px] font-medium text-[#6B655E] leading-snug truncate mt-0.5">Drag one straight line to split 50 / 50</p>
       </div>
       <div class="text-right shrink-0 pl-3 border-l border-[#E5E0D5]">
-        <p class="text-[9px] uppercase tracking-wider font-bold text-[#6B655E]">Best Split</p>
+        <p id="bestLabelText" class="text-[9px] uppercase tracking-wider font-bold text-[#6B655E]">Best Split</p>
         <p id="bestSplitReadout" class="font-mono-num text-xs sm:text-sm font-bold text-[#1A1816] mt-0.5 whitespace-nowrap">—</p>
+      </div>
+    </section>
+
+    <!-- Auto-Advance Countdown Bar (Positioned above stage so it's always visible on mobile) -->
+    <section id="autoAdvanceBar" class="hidden bg-[#1A1816] text-[#F5F2EB] rounded-2xl overflow-hidden shadow-sm">
+      <div class="px-3.5 py-2 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p id="autoAdvanceTitle" class="text-xs font-bold truncate">Easy Complete · Next: Medium</p>
+          <p id="autoAdvanceSub" class="font-mono-num text-[10px] text-stone-400">Skipping to next difficulty...</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnAutoPause" onclick="toggleAutoAdvancePause()" class="px-2.5 py-1.5 rounded-lg bg-stone-800 text-stone-200 text-xs font-semibold inline-flex items-center gap-1">
+            <span id="autoPauseIcon"></span>
+            <span id="autoPauseLabel">Stay</span>
+          </button>
+          <button onclick="executeAutoAdvanceNow()" class="px-3 py-1.5 rounded-lg bg-[#D95D39] text-white text-xs font-bold inline-flex items-center gap-1">
+            <span id="autoNextLabel">Go Now</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="w-full h-1.5 bg-stone-800">
+        <div id="autoAdvanceFill" class="h-full bg-[#D95D39] w-0 transition-[width] duration-75 ease-linear"></div>
       </div>
     </section>
 
@@ -252,49 +276,31 @@
           Slice through the shape
         </div>
 
+        <!-- Hard Mode Redo Cut 1 Pill -->
+        <button id="btnRedoCut1" onclick="undoHardCut1()" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-[#1A1816] text-[#F5F2EB] text-[11px] font-bold shadow-md items-center gap-1.5 whitespace-nowrap">
+          <span>↩ Redo Cut 1 (or drag Cut 2)</span>
+        </button>
+
         <!-- Quick Next Cut Pill -->
         <button id="btnQuickNextCut" onclick="prepareNextCut()" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-[#1A1816] text-[#F5F2EB] text-[11px] font-bold shadow-md items-center gap-1.5 whitespace-nowrap">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
-          <span>Next Cut (or drag)</span>
+          <span>Next Try (or drag)</span>
         </button>
       </div>
     </section>
 
-    <!-- Auto-Advance Countdown Bar -->
-    <section id="autoAdvanceBar" class="hidden bg-[#1A1816] text-[#F5F2EB] rounded-2xl overflow-hidden shadow-sm">
-      <div class="px-3.5 py-2 flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <p id="autoAdvanceTitle" class="text-xs font-bold truncate">Easy Complete · Next: Medium</p>
-          <p id="autoAdvanceSub" class="font-mono-num text-[10px] text-stone-400">Advancing automatically...</p>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnAutoPause" onclick="toggleAutoAdvancePause()" class="px-2.5 py-1.5 rounded-lg bg-stone-800 text-stone-200 text-xs font-semibold inline-flex items-center gap-1">
-            <span id="autoPauseIcon"></span>
-            <span id="autoPauseLabel">Pause</span>
-          </button>
-          <button onclick="executeAutoAdvanceNow()" class="px-3 py-1.5 rounded-lg bg-[#D95D39] text-white text-xs font-bold inline-flex items-center gap-1">
-            <span id="autoNextLabel">Next</span>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-        </div>
-      </div>
-      <div class="w-full h-1 bg-stone-800">
-        <div id="autoAdvanceFill" class="h-full bg-[#D95D39] w-0"></div>
-      </div>
-    </section>
-
-    <!-- Cut History Row (CUT 1 / CUT 2 / CUT 3) -->
+    <!-- Cut History Row (TRY 1 / TRY 2 / TRY 3) -->
     <section class="grid grid-cols-3 gap-2">
       <div id="chip-0" class="bg-white rounded-xl py-2 px-1 border border-[#E5E0D5] text-center">
-        <p class="font-mono-num text-[9px] uppercase font-bold text-[#6B655E]">Cut 1</p>
+        <p id="chipLabel-0" class="font-mono-num text-[9px] uppercase font-bold text-[#6B655E]">Cut 1</p>
         <p id="chipVal-0" class="font-mono-num text-xs font-bold text-[#A8A29E] mt-0.5 whitespace-nowrap">—</p>
       </div>
       <div id="chip-1" class="bg-white rounded-xl py-2 px-1 border border-[#E5E0D5] text-center">
-        <p class="font-mono-num text-[9px] uppercase font-bold text-[#6B655E]">Cut 2</p>
+        <p id="chipLabel-1" class="font-mono-num text-[9px] uppercase font-bold text-[#6B655E]">Cut 2</p>
         <p id="chipVal-1" class="font-mono-num text-xs font-bold text-[#A8A29E] mt-0.5 whitespace-nowrap">—</p>
       </div>
       <div id="chip-2" class="bg-white rounded-xl py-2 px-1 border border-[#E5E0D5] text-center">
-        <p class="font-mono-num text-[9px] uppercase font-bold text-[#6B655E]">Cut 3</p>
+        <p id="chipLabel-2" class="font-mono-num text-[9px] uppercase font-bold text-[#6B655E]">Cut 3</p>
         <p id="chipVal-2" class="font-mono-num text-xs font-bold text-[#A8A29E] mt-0.5 whitespace-nowrap">—</p>
       </div>
     </section>
@@ -311,11 +317,17 @@
         </div>
         <button id="btnToggle5050" onclick="toggleSolution5050()" class="shrink-0 px-3 py-2 rounded-xl border border-[#D6D0C4] bg-[#F5F2EB] hover:bg-stone-200/70 text-[#1A1816] text-xs font-bold flex items-center gap-1.5">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C89B3C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span id="btnToggle5050Text">See 50/50 Cut</span>
+          <span id="btnToggle5050Text">See Ideal Cut</span>
         </button>
       </div>
 
       <div id="challengeVerdict" class="hidden rounded-xl px-3 py-2 bg-[#F5F2EB] border border-[#E5E0D5] text-xs font-bold text-[#1A1816]"></div>
+
+      <!-- Primary Next Difficulty CTA -->
+      <button id="btnPrimaryNextTier" onclick="advanceToNextTier()" class="hidden w-full py-2.5 px-3 rounded-xl bg-[#D95D39] hover:bg-[#C24D2B] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-xs">
+        <span id="btnPrimaryNextTierText">Next: Medium (70/30)</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
 
       <div class="grid grid-cols-2 gap-2">
         <button onclick="startChallengeMode()" class="py-2.5 px-3 rounded-xl bg-[#2B5B6C] hover:bg-[#224A58] text-white font-bold text-xs flex items-center justify-center gap-1.5">
@@ -340,7 +352,7 @@
     <div class="modal-anim modal-box bg-[#F5F2EB] w-full max-w-[400px] rounded-3xl border-2 border-[#1A1816] shadow-2xl overflow-hidden flex flex-col">
       <div class="px-4 py-3 border-b border-[#E5E0D5] flex items-center justify-between bg-white shrink-0">
         <div class="flex items-center gap-2">
-          <span class="font-mono-num text-[10px] font-bold uppercase tracking-widest text-[#6B655E]">Splitle Summary</span>
+          <span class="font-mono-num text-[10px] font-bold uppercase tracking-widest text-[#6B655E]">Daily Summary</span>
           <span class="text-[#D6D0C4]">·</span>
           <span class="font-mono-num text-[11px] font-bold text-[#1A1816]">Next in <span id="sumCountdown">00:00:00</span></span>
         </div>
@@ -380,16 +392,17 @@
   <div id="infoModal" class="fixed inset-0 bg-[#1A1816]/55 hidden items-center justify-center p-4 z-50" onclick="if(event.target===this) closeInfoModal()">
     <div class="modal-anim modal-box bg-white w-full max-w-sm rounded-3xl border-2 border-[#1A1816] shadow-2xl p-6">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="font-serif-display text-xl font-bold text-[#1A1816]">How to Play Splitle</h2>
+        <h2 class="font-serif-display text-xl font-bold text-[#1A1816]">How to Play</h2>
         <button onclick="closeInfoModal()" class="w-8 h-8 rounded-full hover:bg-stone-100 text-[#6B655E] flex items-center justify-center text-lg">&times;</button>
       </div>
       <div class="space-y-2.5 text-xs sm:text-sm text-[#57534E] leading-relaxed">
-        <p>Drag <strong>one straight line</strong> across the silhouette to slice it into an exact <strong>50.0% / 50.0%</strong> split.</p>
-        <p>You get <strong>3 cuts</strong> per shape. Your previous cuts appear as dashed guides on Cuts 2 and 3 so you can dial in your aim.</p>
-        <p>Complete <strong>Easy</strong>, <strong>Medium</strong>, and <strong>Hard</strong> each day to build your streak and unlock your daily Splitle Share Card.</p>
+        <p><strong>Easy (50 / 50):</strong> Drag one straight line to split the shape right in half.</p>
+        <p><strong>Medium (Daily Ratio):</strong> Hit today's target ratio—like <strong>70 / 30</strong> or <strong>65 / 35</strong>—on either side.</p>
+        <p><strong>Hard (25 × 4):</strong> Draw <strong>2 intersecting cuts</strong> to quarter the shape into four equal <strong>25%</strong> pieces.</p>
+        <p>You get <strong>3 tries</strong> per shape. Complete all three tiers to unlock your daily Splitle Share Card!</p>
       </div>
       <button onclick="closeInfoModal()" class="mt-5 w-full py-2.5 rounded-xl bg-[#1A1816] hover:bg-stone-800 text-white font-bold text-sm">
-        Back to Splitle
+        Back to Puzzle
       </button>
     </div>
   </div>
@@ -399,8 +412,8 @@
     <div class="drawer-anim bg-[#F5F2EB] w-full max-w-sm max-h-[100dvh] h-[100dvh] border-l-2 border-[#1A1816] shadow-2xl flex flex-col">
       <div class="p-4 border-b border-[#E5E0D5] flex items-center justify-between bg-white shrink-0">
         <div>
-          <h2 class="font-serif-display text-lg font-bold text-[#1A1816]">Splitle Archive</h2>
-          <p class="text-[11px] text-[#6B655E]">405 recognizable silhouettes · 135 per tier</p>
+          <h2 class="font-serif-display text-lg font-bold text-[#1A1816]">Puzzle Archive</h2>
+          <p class="text-[11px] text-[#6B655E]">405 unique silhouettes · 3 fresh puzzles daily</p>
         </div>
         <button onclick="closeArchiveDrawer()" aria-label="Close" class="w-8 h-8 rounded-full hover:bg-stone-100 text-[#6B655E] flex items-center justify-center text-lg">&times;</button>
       </div>
@@ -412,7 +425,7 @@
             <span class="font-mono-num text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#D95D39] text-white">Splitle+</span>
             <h3 class="text-xs font-extrabold truncate">Splitle+ Archive Pass</h3>
           </div>
-          <p class="text-[11px] text-stone-300 mt-0.5 leading-snug">Unlock past days &amp; all 405 silhouettes</p>
+          <p class="text-[11px] text-stone-300 mt-0.5 leading-snug">Unlock past days &amp; all handcrafted silhouettes</p>
         </div>
         <button onclick="openPaywallModal()" class="shrink-0 px-3 py-1.5 rounded-xl bg-[#F5F2EB] text-[#1A1816] font-bold text-xs">Unlock</button>
       </div>
@@ -427,18 +440,7 @@
 
       <div class="px-3 pt-2 grid grid-cols-2 gap-1.5 shrink-0">
         <button id="archTabDays" onclick="setArchiveTab('days')" class="py-1.5 rounded-xl text-xs font-bold bg-white text-[#1A1816] border border-[#E5E0D5]">Past Days</button>
-        <button id="archTabShapes" onclick="setArchiveTab('shapes')" class="py-1.5 rounded-xl text-xs font-semibold text-[#6B655E] border border-transparent">405 Shapes</button>
-      </div>
-
-      <!-- Search & Tier Filter Bar (shown on 405 Shapes tab) -->
-      <div id="catalogControls" class="hidden px-3 pt-2 space-y-1.5 shrink-0">
-        <input id="catalogSearch" type="text" oninput="renderArchiveDrawer()" placeholder="Search 405 silhouettes..." class="w-full px-3 py-1.5 rounded-xl bg-white border border-[#E5E0D5] text-xs font-medium text-[#1A1816] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#1A1816]" />
-        <div class="grid grid-cols-4 gap-1">
-          <button id="catFilter-All" onclick="setCatalogFilter('All')" class="py-1 rounded-lg text-[10px] font-bold bg-[#1A1816] text-[#F5F2EB]">All</button>
-          <button id="catFilter-Easy" onclick="setCatalogFilter('Easy')" class="py-1 rounded-lg text-[10px] font-semibold bg-white text-[#6B655E] border border-[#E5E0D5]">Easy</button>
-          <button id="catFilter-Medium" onclick="setCatalogFilter('Medium')" class="py-1 rounded-lg text-[10px] font-semibold bg-white text-[#6B655E] border border-[#E5E0D5]">Medium</button>
-          <button id="catFilter-Hard" onclick="setCatalogFilter('Hard')" class="py-1 rounded-lg text-[10px] font-semibold bg-white text-[#6B655E] border border-[#E5E0D5]">Hard</button>
-        </div>
+        <button id="archTabShapes" onclick="setArchiveTab('shapes')" class="py-1.5 rounded-xl text-xs font-semibold text-[#6B655E] border border-transparent">Handcrafted</button>
       </div>
 
       <div id="archiveList" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
@@ -478,7 +480,7 @@
         Stripe Checkout coming soon <span class="font-mono-num text-[11px]">(placeholder)</span>.
       </p>
       <p class="text-xs text-[#6B655E] mt-1">
-        Unlock past calendar days and unlimited practice across all 405 recognizable Splitle silhouettes.
+        Unlock past calendar days and unlimited practice across all handcrafted silhouettes.
       </p>
       <button onclick="closePaywallModal()" class="mt-5 w-full py-2.5 rounded-xl bg-[#1A1816] text-white font-bold text-sm">Got It</button>
       <div class="mt-4 pt-3 border-t border-[#E5E0D5]">
@@ -493,7 +495,7 @@
     // =========================================================================
     // 1. SANDBOX-SAFE STORAGE (In-memory fallback for iOS WebView)
     // =========================================================================
-    const STORAGE_KEY = 'splitle_v1_state';
+    const STORAGE_KEY = 'splitle_v2_state';
     const memStore = {};
 
     function safeStorageGet(key) {
@@ -515,7 +517,13 @@
     function loadData() {
       try {
         const raw = safeStorageGet(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : {};
+        if (raw) return JSON.parse(raw);
+        const v1Raw = safeStorageGet('splitle_v1_state');
+        if (v1Raw) {
+          const v1 = JSON.parse(v1Raw);
+          return { streak: v1.streak || 0, archiveUnlocked: !!v1.archiveUnlocked };
+        }
+        return {};
       } catch (e) {
         return {};
       }
@@ -528,7 +536,7 @@
     }
 
     // =========================================================================
-    // 2. CUSTOM INLINE SVG ICONS & MEDALS (ZERO UNICODE EMOJIS)
+    // 2. INLINE SVG ICONS & MEDALS
     // =========================================================================
     const SVG_ICONS = {
       pause: '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
@@ -538,10 +546,10 @@
     };
 
     function getMedalMeta(dev) {
-      if (dev <= 0.05) return { key: 'BULLSEYE', label: 'PERFECT SPLIT', color: '#C89B3C', glyph: '◎', perfect: true };
-      if (dev <= 0.5)  return { key: 'GOLD',     label: 'GOLD RIBBON',   color: '#1F6E5C', glyph: '★', perfect: false };
-      if (dev <= 1.5)  return { key: 'SILVER',   label: 'SILVER CUT',    color: '#3F7D58', glyph: '◆', perfect: false };
-      if (dev <= 3.5)  return { key: 'BRONZE',   label: 'BRONZE SPLIT',  color: '#D95D39', glyph: '▲', perfect: false };
+      if (dev <= 0.15) return { key: 'BULLSEYE', label: 'PERFECT SPLIT', color: '#C89B3C', glyph: '◎', perfect: true };
+      if (dev <= 0.7)  return { key: 'GOLD',     label: 'GOLD RIBBON',   color: '#1F6E5C', glyph: '★', perfect: false };
+      if (dev <= 1.8)  return { key: 'SILVER',   label: 'SILVER CUT',    color: '#3F7D58', glyph: '◆', perfect: false };
+      if (dev <= 3.8)  return { key: 'BRONZE',   label: 'BRONZE SPLIT',  color: '#D95D39', glyph: '▲', perfect: false };
       return                  { key: 'CROSS',    label: 'OFF MARK',      color: '#6B655E', glyph: '×', perfect: false };
     }
 
@@ -642,240 +650,90 @@
     }
 
     // =========================================================================
-    // 4. PURE CANVAS 2D VECTOR SHAPE DSL & 405-SILHOUETTE LIBRARY
-    //    Primitives:
-    //      ['P', pts]         -> smooth closed quadratic curve polygon
-    //      ['L', pts]         -> crisp straight closed polygon
-    //      ['C', x, y, r]     -> circle
-    //      ['E', x, y, rx, ry, rot?] -> ellipse
-    //      ['R', x, y, w, h, r]      -> rounded rectangle
-    //      ['SUB', op]        -> destination-out cutout (handles, holes, rings)
+    // 4. CRISP VECTOR SILHOUETTE LIBRARY (48 HANDCRAFTED + 357 PROCEDURAL = 405)
     // =========================================================================
-    function roundRectPath(c, x, y, w, h, r) {
-      const rr = Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+    function traceShapePath(c, shape) {
+      const pts = shape.pts;
+      if (!pts || pts.length < 3) return;
       c.beginPath();
-      c.moveTo(x + rr, y);
-      c.arcTo(x + w, y, x + w, y + h, rr);
-      c.arcTo(x + w, y + h, x, y + h, rr);
-      c.arcTo(x, y + h, x, y, rr);
-      c.arcTo(x, y, x + w, y, rr);
+      if (shape.smooth) {
+        const n = pts.length;
+        const last = pts[n - 1];
+        const first = pts[0];
+        c.moveTo((last[0] + first[0]) * 0.5, (last[1] + first[1]) * 0.5);
+        for (let i = 0; i < n; i++) {
+          const curr = pts[i];
+          const next = pts[(i + 1) % n];
+          c.quadraticCurveTo(curr[0], curr[1], (curr[0] + next[0]) * 0.5, (curr[1] + next[1]) * 0.5);
+        }
+      } else {
+        c.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+          c.lineTo(pts[i][0], pts[i][1]);
+        }
+      }
       c.closePath();
     }
 
-    function drawDSLOp(c, op) {
-      if (!op || !op.length) return;
-      const type = op[0];
-      if (type === 'SUB') {
-        c.save();
-        c.globalCompositeOperation = 'destination-out';
-        c.fillStyle = '#000000';
-        drawDSLOp(c, op[1]);
-        c.restore();
-        return;
-      }
-      if (type === 'C') {
-        c.beginPath();
-        c.arc(op[1], op[2], op[3], 0, Math.PI * 2);
-        c.fill();
-        return;
-      }
-      if (type === 'E') {
-        c.beginPath();
-        c.ellipse(op[1], op[2], op[3], op[4], op[5] || 0, 0, Math.PI * 2);
-        c.fill();
-        return;
-      }
-      if (type === 'R') {
-        roundRectPath(c, op[1], op[2], op[3], op[4], op[5] || 0);
-        c.fill();
-        return;
-      }
-      if (type === 'L' || type === 'P') {
-        const pts = op[1];
-        if (!pts || pts.length < 3) return;
-        c.beginPath();
-        if (type === 'P') {
-          const n = pts.length;
-          const last = pts[n - 1], first = pts[0];
-          c.moveTo((last[0] + first[0]) * 0.5, (last[1] + first[1]) * 0.5);
-          for (let i = 0; i < n; i++) {
-            const curr = pts[i], next = pts[(i + 1) % n];
-            c.quadraticCurveTo(curr[0], curr[1], (curr[0] + next[0]) * 0.5, (curr[1] + next[1]) * 0.5);
-          }
-        } else {
-          c.moveTo(pts[0][0], pts[0][1]);
-          for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
-        }
-        c.closePath();
-        c.fill();
-      }
-    }
-
-    // 81 Distinct Handcrafted Vector Archetypes (27 Easy, 27 Medium, 27 Hard)
-    const ARCHETYPES = {
-      // --- 27 EASY ARCHETYPES ---
-      pizza:      [['L', [[50,12],[85,78],[72,86],[50,89],[28,86],[15,78]]]],
-      mug:        [['R', 18,22,48,62,8], ['E', 70,50,16,18,0], ['SUB', ['E', 69,50,9,10,0]]],
-      donut:      [['C', 50,50,36], ['SUB', ['C', 50,50,13]]],
-      duck:       [['P', [[62,18],[76,24],[78,34],[88,37],[77,43],[69,49],[75,62],[72,78],[56,84],[30,83],[18,73],[14,55],[24,49],[38,53],[49,47],[48,32],[53,22]]]],
-      boot:       [['L', [[26,16],[56,16],[54,54],[62,61],[80,65],[86,74],[84,84],[24,84],[24,72]]]],
-      moon:       [['C', 52,50,36], ['SUB', ['C', 68,44,29]]],
-      pear:       [['P', [[50,14],[56,17],[54,26],[62,32],[66,46],[74,62],[73,77],[62,86],[50,88],[38,86],[27,77],[26,62],[34,46],[38,32],[46,26],[46,17]]]],
-      bell:       [['P', [[50,14],[57,17],[58,22],[69,28],[74,48],[82,72],[76,76],[59,76],[57,85],[50,87],[43,85],[41,76],[24,76],[18,72],[26,48],[31,28],[42,22],[43,17]]]],
-      acorn:      [['P', [[48,13],[53,13],[53,21],[68,24],[78,36],[74,43],[73,58],[65,75],[50,87],[35,75],[27,58],[26,43],[22,36],[32,24],[47,21]]]],
-      bulb:       [['C', 50,40,26], ['L', [[34,56],[66,56],[62,74],[38,74]]], ['R', 39,74,22,12,5]],
-      shroom:     [['P', [[50,16],[72,22],[84,40],[82,55],[63,56],[64,80],[58,86],[42,86],[36,80],[37,56],[18,55],[16,40],[28,22]]]],
-      heart:      [['P', [[50,28],[62,15],[78,18],[86,34],[82,54],[66,72],[50,86],[34,72],[18,54],[14,34],[22,18],[38,15]]]],
-      shield:     [['L', [[50,13],[82,23],[79,54],[71,72],[50,87],[29,72],[21,54],[18,23]]]],
-      bottle:     [['R', 43,12,14,22,3], ['P', [[43,30],[57,30],[69,44],[69,84],[62,88],[38,88],[31,84],[31,44]]]],
-      cupcake:    [['P', [[50,14],[62,22],[76,30],[81,45],[75,54],[25,54],[19,45],[24,30],[38,22]]], ['L', [[25,53],[75,53],[67,86],[33,86]]]],
-      crown:      [['L', [[16,30],[33,48],[50,20],[67,48],[84,30],[77,78],[23,78]]]],
-      apple:      [['E', 40,56,22,26,-0.12], ['E', 60,56,22,26,0.12], ['R', 48,18,5,16,2], ['E', 60,24,10,5,-0.5]],
-      leaf:       [['P', [[50,12],[74,28],[80,54],[66,76],[52,82],[52,89],[48,89],[48,82],[34,76],[20,54],[26,28]]]],
-      fish:       [['E', 44,50,30,19,0], ['L', [[66,50],[88,30],[84,50],[88,70]]], ['L', [[38,32],[52,20],[56,34]]]],
-      wineglass:  [['P', [[30,14],[70,14],[70,40],[56,56],[44,56],[30,40]]], ['R', 47,54,6,28,2], ['E', 50,84,20,5,0]],
-      avocado:    [['P', [[50,12],[62,22],[70,44],[74,66],[66,84],[50,88],[34,84],[26,66],[30,44],[38,22]]], ['SUB', ['C', 50,61,11]]],
-      egg:        [['P', [[50,13],[68,24],[77,48],[75,72],[64,85],[50,88],[36,85],[25,72],[23,48],[32,24]]]],
-      cloud:      [['C', 32,58,18], ['C', 50,48,22], ['C', 69,58,17], ['R', 30,56,40,20,6]],
-      eggcup:     [['P', [[26,18],[74,18],[70,46],[58,60],[68,84],[32,84],[42,60],[30,46]]]],
-      tulip:      [['P', [[50,16],[62,32],[74,20],[76,48],[64,62],[53,62],[53,88],[47,88],[47,62],[36,62],[24,48],[26,20],[38,32]]]],
-      lantern:    [['R', 32,24,36,48,8], ['R', 26,20,48,7,3], ['R', 26,71,48,8,3], ['E', 50,15,12,7,0], ['SUB', ['E', 50,15,6,3.5,0]]],
-      chalice:    [['P', [[24,16],[76,16],[72,44],[56,58],[56,76],[70,84],[30,84],[44,76],[44,58],[28,44]]]],
-
-      // --- 27 MEDIUM ARCHETYPES ---
-      guitar:     [['E', 38,68,21,20,0.4], ['E', 51,51,15,14,0.4], ['L', [[55,44],[78,18],[84,24],[61,50]]], ['R', 74,10,14,16,3], ['SUB', ['C', 45,58,5.5]]],
-      teapot:     [['E', 48,58,24,22,0], ['L', [[68,52],[88,36],[84,46],[70,62]]], ['E', 24,54,12,15,0], ['SUB', ['E', 24,54,6,8.5,0]], ['E', 48,36,12,6,0], ['C', 48,28,4.5]],
-      whale:      [['P', [[46,24],[36,20],[43,33],[26,40],[15,56],[19,73],[38,80],[62,76],[78,62],[88,60],[82,52],[87,42],[75,49],[63,56],[58,38],[51,33],[58,20]]]],
-      bolt:       [['L', [[59,12],[23,54],[47,54],[36,88],[77,43],[54,43]]]],
-      icecream:   [['C', 50,32,18], ['C', 36,40,12], ['C', 64,40,12], ['L', [[28,44],[72,44],[50,88]]]],
-      cat:        [['P', [[37,16],[44,25],[53,25],[60,16],[62,31],[60,44],[66,60],[66,74],[77,70],[80,56],[85,58],[82,76],[66,84],[31,84],[33,57],[35,42],[34,29]]]],
-      trophy:     [['R', 30,18,40,36,6], ['E', 24,34,12,13,0], ['SUB', ['E', 24,34,6,7,0]], ['E', 76,34,12,13,0], ['SUB', ['E', 76,34,6,7,0]], ['R', 44,52,12,24,2], ['R', 30,74,40,12,4]],
-      hourglass:  [['R', 22,13,56,8,3], ['R', 22,79,56,8,3], ['L', [[28,21],[72,21],[54,50],[72,79],[28,79],[46,50]]]],
-      key:        [['C', 28,50,16], ['SUB', ['C', 28,50,7]], ['R', 40,45,46,10,3], ['R', 62,53,7,13,2], ['R', 74,53,7,16,2]],
-      umbrella:   [['P', [[50,14],[74,20],[86,46],[72,44],[54,47],[53,76],[46,85],[36,80],[40,74],[47,74],[47,47],[28,44],[14,46],[26,20]]]],
-      bowlingpin: [['P', [[50,12],[57,17],[56,28],[55,38],[64,54],[66,72],[60,86],[40,86],[34,72],[36,54],[45,38],[44,28],[43,17]]]],
-      canoe:      [['P', [[10,42],[30,48],[50,51],[70,48],[90,42],[82,64],[66,70],[50,72],[34,70],[18,64]]]],
-      pine:       [['L', [[50,12],[68,36],[58,36],[74,56],[62,56],[80,76],[56,76],[56,88],[44,88],[44,76],[20,76],[38,56],[26,56],[42,36],[32,36]]]],
-      camera:     [['R', 14,32,72,46,8], ['L', [[32,32],[38,20],[62,20],[68,32]]], ['SUB', ['C', 50,55,13]], ['C', 50,55,7]],
-      sailboat:   [['L', [[48,14],[76,62],[52,62],[52,68],[84,68],[74,84],[26,84],[16,68],[44,68],[44,62],[20,62]]]],
-      cactus:     [['R', 43,14,14,72,7], ['R', 22,34,11,26,5], ['R', 22,50,24,10,5], ['R', 67,28,11,26,5], ['R', 54,44,24,10,5]],
-      anchor:     [['C', 50,20,9], ['SUB', ['C', 50,20,4]], ['R', 46,27,8,54,3], ['R', 32,36,36,7,3], ['P', [[20,56],[28,68],[50,78],[72,68],[80,56],[85,68],[70,84],[50,88],[30,84],[15,68]]]],
-      glasses:    [['C', 30,52,18], ['C', 70,52,18], ['R', 44,47,12,6,2], ['SUB', ['C', 30,52,11]], ['SUB', ['C', 70,52,11]]],
-      pretzel:    [['E', 50,50,36,28,0], ['SUB', ['E', 34,42,9,7,-0.3]], ['SUB', ['E', 66,42,9,7,0.3]], ['SUB', ['E', 50,62,10,7,0]]],
-      rocket:     [['P', [[50,12],[64,30],[65,64],[58,76],[42,76],[35,64],[36,30]]], ['L', [[36,54],[20,76],[36,72]]], ['L', [[64,54],[80,76],[64,72]]], ['L', [[44,76],[50,88],[56,76]]], ['SUB', ['C', 50,42,7]]],
-      lighthouse: [['L', [[40,28],[60,28],[68,86],[32,86]]], ['R', 36,22,28,7,2], ['L', [[50,11],[62,22],[38,22]]], ['SUB', ['R', 46,66,8,14,4]]],
-      hammer:     [['R', 45,32,10,56,4], ['R', 24,16,52,18,5], ['L', [[24,16],[14,22],[22,34],[30,30]]]],
-      airplane:   [['E', 50,50,8,38,0], ['L', [[50,34],[88,54],[88,60],[50,50],[12,60],[12,54]]], ['L', [[50,74],[68,84],[68,88],[50,82],[32,88],[32,84]]]],
-      butterfly:  [['E', 32,38,20,16,-0.35], ['E', 68,38,20,16,0.35], ['E', 36,64,15,13,0.35], ['E', 64,64,15,13,-0.35], ['R', 46,24,8,52,4]],
-      owl:        [['E', 50,56,24,28,0], ['C', 50,32,18], ['L', [[34,20],[38,12],[45,20]]], ['L', [[66,20],[62,12],[55,20]]], ['SUB', ['C', 42,32,4.5]], ['SUB', ['C', 58,32,4.5]]],
-      turtle:     [['E', 50,52,24,20,0], ['C', 50,24,10], ['E', 24,38,9,5,-0.6], ['E', 76,38,9,5,0.6], ['E', 26,68,9,5,0.6], ['E', 74,68,9,5,-0.6], ['L', [[47,72],[50,84],[53,72]]]],
-      compass:    [['C', 50,54,32], ['SUB', ['C', 50,54,24]], ['L', [[50,26],[57,54],[50,82],[43,54]]], ['C', 50,18,7], ['SUB', ['C', 50,18,3]]],
-
-      // --- 27 HARD ARCHETYPES ---
-      texas:      [['L', [[38,14],[54,14],[54,33],[66,36],[78,38],[85,42],[87,54],[80,63],[69,71],[64,80],[61,87],[53,84],[48,73],[41,64],[36,65],[31,69],[26,66],[20,56],[14,51],[19,46],[38,46]]]],
-      trex:       [['L', [[63,16],[84,18],[85,26],[74,28],[83,31],[80,36],[67,35],[65,42],[73,45],[71,49],[63,46],[60,55],[64,69],[68,82],[73,84],[73,87],[59,87],[57,73],[51,67],[45,82],[50,85],[49,87],[37,87],[41,65],[29,58],[14,49],[15,45],[35,48],[47,43],[56,31],[57,21]]]],
-      wrench:     [['L', [[73,16],[85,22],[76,31],[81,36],[89,27],[86,42],[68,45],[42,70],[45,84],[28,89],[35,81],[30,76],[22,85],[15,74],[24,62],[35,62],[61,35],[61,24]]]],
-      sax:        [['L', [[26,18],[41,16],[45,22],[49,62],[56,66],[61,51],[56,45],[75,38],[78,44],[69,51],[67,67],[56,82],[38,76],[35,26],[26,23]]]],
-      seahorse:   [['P', [[53,15],[65,20],[66,28],[77,32],[64,35],[65,46],[70,58],[62,72],[59,82],[67,85],[55,89],[47,77],[51,63],[42,50],[36,41],[43,35],[46,23]]]],
-      giraffe:    [['L', [[63,13],[66,13],[67,20],[71,14],[73,16],[70,22],[78,25],[77,30],[68,30],[59,52],[56,64],[58,87],[53,87],[51,67],[46,67],[45,87],[41,87],[40,65],[34,66],[34,87],[29,87],[29,65],[24,71],[22,69],[26,59],[35,51],[47,51],[61,27],[59,22]]]],
-      piano:      [['P', [[22,16],[52,16],[72,28],[84,48],[84,68],[74,76],[74,86],[66,86],[66,76],[36,76],[36,86],[28,86],[28,76],[20,76],[20,42]]]],
-      rooster:    [['L', [[64,16],[70,22],[76,18],[76,28],[84,32],[75,36],[72,48],[78,62],[64,72],[56,74],[58,86],[64,86],[52,86],[50,74],[42,74],[38,86],[44,86],[32,86],[36,70],[22,64],[14,44],[26,48],[18,32],[34,42],[44,44],[58,34],[58,22]]]],
-      violin:     [['P', [[47,12],[53,12],[54,37],[65,42],[62,55],[67,67],[62,84],[50,88],[38,84],[33,67],[38,55],[35,42],[46,37]]]],
-      scissors:   [['L', [[22,14],[46,48],[78,14],[84,20],[54,54],[72,74],[64,84],[50,62],[36,84],[28,74],[46,54],[16,20]]], ['C', 32,76,11], ['C', 68,76,11], ['SUB', ['C', 32,76,5.5]], ['SUB', ['C', 68,76,5.5]]],
-      kangaroo:   [['L', [[66,18],[72,14],[74,22],[82,26],[74,32],[68,42],[76,48],[70,54],[62,48],[64,64],[70,82],[78,84],[78,88],[58,88],[54,72],[44,72],[22,86],[14,82],[38,60],[48,46],[60,30]]]],
-      flamingo:   [['L', [[56,15],[65,18],[72,28],[68,33],[61,28],[59,46],[68,54],[64,66],[54,68],[54,88],[49,88],[49,68],[38,75],[48,75],[48,79],[33,79],[44,66],[32,58],[36,46],[52,44],[52,24]]]],
-      motorcycle: [['C', 24,68,14], ['C', 76,68,14], ['SUB', ['C', 24,68,6]], ['SUB', ['C', 76,68,6]], ['L', [[24,68],[38,44],[62,44],[76,68],[60,68],[52,54],[36,54]]], ['L', [[56,44],[66,28],[74,28],[64,46]]]],
-      dragon:     [['L', [[65,18],[80,15],[75,26],[85,32],[72,36],[65,45],[83,44],[88,55],[73,57],[64,64],[70,84],[59,84],[55,70],[44,70],[39,84],[28,84],[35,63],[16,58],[14,52],[32,52],[25,33],[41,38],[49,24],[56,37]]]],
-      octopus:    [['P', [[50,14],[67,20],[72,38],[64,52],[84,64],[78,74],[62,64],[68,84],[58,86],[52,68],[48,68],[42,86],[32,84],[38,64],[22,74],[16,64],[36,52],[28,38],[33,20]]]],
-      harp:       [['L', [[24,14],[34,14],[56,28],[78,24],[72,42],[46,74],[76,74],[78,86],[20,86],[20,74],[24,74]]], ['SUB', ['L', [[34,26],[64,34],[42,68],[34,68]]]]],
-      bicycle:    [['C', 24,66,15], ['C', 76,66,15], ['SUB', ['C', 24,66,9]], ['SUB', ['C', 76,66,9]], ['L', [[24,66],[44,40],[68,40],[76,66],[66,66],[58,46],[46,66]]], ['R', 36,34,16,5,2], ['L', [[64,30],[76,30],[70,44],[64,44]]]],
-      elephant:   [['E', 46,52,24,18,0], ['C', 68,46,14], ['P', [[76,48],[86,62],[84,78],[76,76],[78,64],[72,54]]], ['R', 28,62,10,22,3], ['R', 54,62,10,22,3], ['E', 60,44,10,13,-0.2]],
-      shark:      [['P', [[14,56],[34,42],[56,40],[78,48],[88,52],[76,60],[54,64],[30,62]]], ['L', [[46,42],[54,22],[62,42]]], ['L', [[18,54],[8,34],[24,48],[10,72],[26,58]]]],
-      dolphin:    [['P', [[16,68],[28,44],[50,32],[74,38],[88,48],[74,52],[54,48],[36,56],[26,74]]], ['L', [[46,34],[54,20],[58,34]]], ['L', [[18,68],[10,78],[24,78],[28,70]]]],
-      crab:       [['E', 50,58,24,16,0], ['L', [[28,50],[16,34],[24,22],[32,34],[28,42]]], ['L', [[72,50],[84,34],[76,22],[68,34],[72,42]]], ['L', [[26,62],[12,72],[16,76],[30,66]]], ['L', [[74,62],[88,72],[84,76],[70,66]]]],
-      eagle:      [['L', [[50,32],[12,24],[24,44],[16,54],[38,56],[50,78],[62,56],[84,54],[76,44],[88,24]]], ['C', 50,26,9], ['L', [[56,24],[66,28],[56,31]]]],
-      stag:       [['E', 46,62,20,12,0], ['L', [[30,68],[28,88],[34,88],[36,68]]], ['L', [[58,68],[60,88],[66,88],[64,68]]], ['L', [[56,54],[66,34],[76,34],[74,42],[64,58]]], ['L', [[66,34],[60,16],[66,22],[70,12],[72,26],[78,16],[74,34]]]],
-      castle:     [['R', 20,44,60,42,2], ['R', 16,24,18,62,2], ['R', 66,24,18,62,2], ['R', 40,28,20,58,2], ['L', [[16,24],[25,12],[34,24]]], ['L', [[66,24],[75,12],[84,24]]], ['SUB', ['R', 44,66,12,20,6]]],
-      windmill:   [['L', [[40,38],[60,38],[68,86],[32,86]]], ['L', [[50,40],[22,16],[28,12],[54,36]]], ['L', [[50,40],[78,16],[82,22],[54,44]]], ['L', [[50,40],[78,66],[72,70],[46,44]]], ['L', [[50,40],[22,66],[18,60],[46,36]]]],
-      helicopter: [['E', 44,56,22,14,0], ['R', 60,52,26,6,2], ['L', [[82,44],[88,44],[88,64],[82,64]]], ['R', 18,32,56,4,2], ['R', 43,34,4,12,1], ['R', 26,76,38,4,2]],
-      submarine:  [['E', 50,60,36,16,0], ['R', 42,36,18,16,4], ['R', 48,22,4,16,1], ['R', 48,22,10,4,1], ['L', [[16,60],[8,48],[8,72]]]]
-    };
-
-    // 5 Named Real-World Variations per Archetype -> 81 x 5 = 405 Silhouettes (135 per Tier)
-    const TIER_VARIANT_SPECS = [
-      { suffix: '',          rot: 0,      sx: 1.00, sy: 1.00, flipX: false },
-      { suffix: ' (Tilted)', rot: 0.34,   sx: 1.00, sy: 1.00, flipX: false },
-      { suffix: ' (Mirrored)',rot: -0.26, sx: 1.00, sy: 1.00, flipX: true  },
-      { suffix: ' (Tall)',   rot: 0.14,   sx: 0.86, sy: 1.14, flipX: false },
-      { suffix: ' (Wide)',   rot: -0.18,  sx: 1.14, sy: 0.86, flipX: true  }
-    ];
-
-    const ARCHETYPE_CATALOG = {
+    const HANDCRAFTED = {
       Easy: [
-        ['pizza', 'Pizza Slice'], ['mug', 'Coffee Mug'], ['donut', 'Glazed Donut'],
-        ['duck', 'Rubber Duck'], ['boot', 'Winter Boot'], ['moon', 'Crescent Moon'],
-        ['pear', 'Bartlett Pear'], ['bell', 'Liberty Bell'], ['acorn', 'Oak Acorn'],
-        ['bulb', 'Lightbulb'], ['shroom', 'Toadstool'], ['heart', 'Paper Heart'],
-        ['shield', 'Knight Shield'], ['bottle', 'Glass Bottle'], ['cupcake', 'Frosted Cupcake'],
-        ['crown', 'Royal Crown'], ['apple', 'Orchard Apple'], ['leaf', 'Autumn Leaf'],
-        ['fish', 'Creek Fish'], ['wineglass', 'Wine Glass'], ['avocado', 'Avocado Half'],
-        ['egg', 'Easter Egg'], ['cloud', 'Cumulus Cloud'], ['eggcup', 'Egg Cup'],
-        ['tulip', 'Garden Tulip'], ['lantern', 'Camp Lantern'], ['chalice', 'Silver Chalice']
+        { id: 'e_pizza', name: 'Pizza Slice', smooth: false, pts: [[50,12],[84,78],[72,85],[50,88],[28,85],[16,78]] },
+        { id: 'e_mug', name: 'Coffee Mug', smooth: false, pts: [[20,22],[66,22],[66,32],[82,32],[86,42],[86,58],[82,66],[66,66],[66,78],[58,84],[28,84],[20,78]] },
+        { id: 'e_duck', name: 'Rubber Duck', smooth: true, pts: [[62,18],[76,24],[78,34],[88,37],[77,43],[69,49],[75,62],[72,78],[56,84],[30,83],[18,73],[14,55],[24,49],[38,53],[49,47],[48,32],[53,22]] },
+        { id: 'e_boot', name: 'Winter Boot', smooth: false, pts: [[26,16],[56,16],[54,54],[62,61],[80,65],[86,74],[84,84],[24,84],[24,72]] },
+        { id: 'e_moon', name: 'Crescent Moon', smooth: true, pts: [[66,14],[46,18],[28,32],[18,52],[24,74],[44,86],[68,86],[84,76],[66,76],[50,68],[42,52],[44,34],[54,22]] },
+        { id: 'e_pear', name: 'Pear', smooth: true, pts: [[50,13],[56,16],[54,26],[62,32],[66,46],[74,62],[73,77],[62,86],[50,88],[38,86],[27,77],[26,62],[34,46],[38,32],[46,26],[46,16]] },
+        { id: 'e_bell', name: 'Liberty Bell', smooth: true, pts: [[50,14],[57,17],[58,22],[69,28],[74,48],[82,72],[76,76],[59,76],[57,85],[50,87],[43,85],[41,76],[24,76],[18,72],[26,48],[31,28],[42,22],[43,17]] },
+        { id: 'e_acorn', name: 'Acorn', smooth: true, pts: [[48,13],[53,13],[53,21],[68,24],[78,36],[74,43],[73,58],[65,75],[50,87],[35,75],[27,58],[26,43],[22,36],[32,24],[47,21]] },
+        { id: 'e_bulb', name: 'Lightbulb', smooth: true, pts: [[50,14],[67,18],[77,32],[76,49],[65,64],[63,75],[59,84],[50,87],[41,84],[37,75],[35,64],[24,49],[23,32],[33,18]] },
+        { id: 'e_shroom', name: 'Mushroom', smooth: true, pts: [[50,16],[72,22],[84,40],[82,55],[63,56],[64,80],[58,86],[42,86],[36,80],[37,56],[18,55],[16,40],[28,22]] },
+        { id: 'e_heart', name: 'Heart', smooth: true, pts: [[50,28],[62,15],[78,18],[86,34],[82,54],[66,72],[50,86],[34,72],[18,54],[14,34],[22,18],[38,15]] },
+        { id: 'e_shield', name: 'Knight Shield', smooth: false, pts: [[50,13],[82,23],[79,54],[71,72],[50,87],[29,72],[21,54],[18,23]] },
+        { id: 'e_bottle', name: 'Glass Bottle', smooth: true, pts: [[44,13],[56,13],[56,31],[67,42],[69,54],[69,83],[62,87],[38,87],[31,83],[31,54],[33,42],[44,31]] },
+        { id: 'e_cupcake', name: 'Cupcake', smooth: true, pts: [[50,14],[60,22],[74,30],[80,44],[75,54],[68,84],[32,84],[25,54],[20,44],[26,30],[40,22]] },
+        { id: 'e_anchor', name: 'Anchor', smooth: false, pts: [[45,14],[55,14],[55,34],[68,34],[68,42],[55,42],[55,72],[72,66],[70,58],[84,54],[82,74],[66,85],[50,88],[34,85],[18,74],[16,54],[30,58],[28,66],[45,72],[45,42],[32,42],[32,34],[45,34]] },
+        { id: 'e_crown', name: 'Royal Crown', smooth: false, pts: [[16,30],[33,48],[50,20],[67,48],[84,30],[77,78],[23,78]] }
       ],
       Medium: [
-        ['guitar', 'Acoustic Guitar'], ['teapot', 'Ceramic Teapot'], ['whale', 'Spouting Whale'],
-        ['bolt', 'Lightning Bolt'], ['icecream', 'Ice Cream Cone'], ['cat', 'Sitting Cat'],
-        ['trophy', 'Trophy Cup'], ['hourglass', 'Sand Hourglass'], ['key', 'Skeleton Key'],
-        ['umbrella', 'Rain Umbrella'], ['bowlingpin', 'Bowling Pin'], ['canoe', 'Cedar Canoe'],
-        ['pine', 'Alpine Pine'], ['camera', 'Vintage Camera'], ['sailboat', 'Coastal Sailboat'],
-        ['cactus', 'Saguaro Cactus'], ['anchor', 'Ship Anchor'], ['glasses', 'Reading Glasses'],
-        ['pretzel', 'Soft Pretzel'], ['rocket', 'Space Rocket'], ['lighthouse', 'Coast Lighthouse'],
-        ['hammer', 'Claw Hammer'], ['airplane', 'Jet Airliner'], ['butterfly', 'Monarch Butterfly'],
-        ['owl', 'Barn Owl'], ['turtle', 'Sea Turtle'], ['compass', 'Pocket Compass']
+        { id: 'm_guitar', name: 'Acoustic Guitar', smooth: true, pts: [[70,12],[82,19],[75,29],[56,50],[62,62],[51,73],[48,84],[34,89],[19,82],[16,68],[26,54],[33,45],[46,40],[66,22]] },
+        { id: 'm_teapot', name: 'Teapot', smooth: true, pts: [[49,21],[55,26],[64,34],[78,34],[88,26],[84,39],[74,57],[70,77],[56,83],[40,83],[27,76],[22,60],[12,54],[14,41],[28,36],[38,28],[44,23]] },
+        { id: 'm_whale', name: 'Spouting Whale', smooth: true, pts: [[46,24],[36,20],[43,33],[26,40],[15,56],[19,73],[38,80],[62,76],[78,62],[88,60],[82,52],[87,42],[75,49],[63,56],[58,38],[51,33],[58,20]] },
+        { id: 'm_bolt', name: 'Lightning Bolt', smooth: false, pts: [[59,12],[23,54],[47,54],[36,88],[77,43],[54,43]] },
+        { id: 'm_cone', name: 'Ice Cream Cone', smooth: true, pts: [[50,14],[64,20],[69,31],[73,43],[64,51],[50,88],[36,51],[27,43],[31,31],[36,20]] },
+        { id: 'm_cat', name: 'Sitting Cat', smooth: true, pts: [[37,16],[44,25],[53,25],[60,16],[62,31],[60,44],[66,60],[66,74],[77,70],[80,56],[85,58],[82,76],[66,84],[31,84],[33,57],[35,42],[34,29]] },
+        { id: 'm_trophy', name: 'Trophy Cup', smooth: false, pts: [[28,18],[72,18],[72,26],[85,26],[83,46],[68,52],[56,62],[56,74],[68,78],[70,86],[30,86],[32,78],[44,74],[44,62],[32,52],[17,46],[15,26],[28,26]] },
+        { id: 'm_glass', name: 'Hourglass', smooth: false, pts: [[22,14],[78,14],[78,22],[69,22],[56,50],[69,78],[78,78],[78,86],[22,86],[22,78],[31,78],[44,50],[31,22],[22,22]] },
+        { id: 'm_key', name: 'Vintage Key', smooth: false, pts: [[14,42],[24,32],[38,32],[46,44],[86,44],[86,56],[79,56],[79,67],[71,67],[71,56],[65,56],[65,64],[57,64],[57,56],[46,56],[38,68],[24,68],[14,58]] },
+        { id: 'm_umb', name: 'Umbrella', smooth: true, pts: [[50,14],[74,20],[86,46],[72,44],[54,47],[53,76],[46,85],[36,80],[40,74],[47,74],[47,47],[28,44],[14,46],[26,20]] },
+        { id: 'm_pin', name: 'Bowling Pin', smooth: true, pts: [[50,12],[57,17],[56,28],[55,38],[64,54],[66,72],[60,86],[40,86],[34,72],[36,54],[45,38],[44,28],[43,17]] },
+        { id: 'm_canoe', name: 'Canoe', smooth: true, pts: [[10,42],[30,48],[50,51],[70,48],[90,42],[82,64],[66,70],[50,72],[34,70],[18,64]] },
+        { id: 'm_pine', name: 'Pine Tree', smooth: false, pts: [[50,12],[68,36],[58,36],[74,56],[62,56],[80,76],[56,76],[56,88],[44,88],[44,76],[20,76],[38,56],[26,56],[42,36],[32,36]] },
+        { id: 'm_cam', name: 'Vintage Camera', smooth: false, pts: [[16,32],[34,32],[40,22],[60,22],[66,32],[84,32],[84,78],[16,78]] },
+        { id: 'm_boat', name: 'Sailboat', smooth: false, pts: [[48,14],[76,62],[52,62],[52,68],[84,68],[74,84],[26,84],[16,68],[44,68],[44,62],[20,62]] },
+        { id: 'm_cactus', name: 'Saguaro Cactus', smooth: false, pts: [[44,14],[56,14],[56,42],[67,42],[67,28],[77,28],[77,52],[56,52],[56,86],[44,86],[44,60],[23,60],[23,34],[33,34],[33,48],[44,48]] }
       ],
       Hard: [
-        ['texas', 'State of Texas'], ['trex', 'T-Rex Dinosaur'], ['wrench', 'Mechanic Wrench'],
-        ['sax', 'Tenor Saxophone'], ['seahorse', 'Reef Seahorse'], ['giraffe', 'Savanna Giraffe'],
-        ['piano', 'Grand Piano'], ['rooster', 'Farm Rooster'], ['violin', 'Concert Violin'],
-        ['scissors', 'Tailor Scissors'], ['kangaroo', 'Red Kangaroo'], ['flamingo', 'Pink Flamingo'],
-        ['motorcycle', 'Cafe Racer'], ['dragon', 'Winged Dragon'], ['octopus', 'Giant Octopus'],
-        ['harp', 'Concert Harp'], ['bicycle', 'City Bicycle'], ['elephant', 'African Elephant'],
-        ['shark', 'Great White'], ['dolphin', 'Bottlenose Dolphin'], ['crab', 'Blue Crab'],
-        ['eagle', 'Soaring Eagle'], ['stag', 'Antlered Stag'], ['castle', 'Stone Castle'],
-        ['windmill', 'Dutch Windmill'], ['helicopter', 'Rescue Chopper'], ['submarine', 'Deep Submarine']
+        { id: 'h_texas', name: 'State of Texas', smooth: false, pts: [[38,14],[54,14],[54,33],[66,36],[78,38],[85,42],[87,54],[80,63],[69,71],[64,80],[61,87],[53,84],[48,73],[41,64],[36,65],[31,69],[26,66],[20,56],[14,51],[19,46],[38,46]] },
+        { id: 'h_trex', name: 'T-Rex Dinosaur', smooth: false, pts: [[63,16],[84,18],[85,26],[74,28],[83,31],[80,36],[67,35],[65,42],[73,45],[71,49],[63,46],[60,55],[64,69],[68,82],[73,84],[73,87],[59,87],[57,73],[51,67],[45,82],[50,85],[49,87],[37,87],[41,65],[29,58],[14,49],[15,45],[35,48],[47,43],[56,31],[57,21]] },
+        { id: 'h_wrench', name: "Mechanic's Wrench", smooth: false, pts: [[73,16],[85,22],[76,31],[81,36],[89,27],[86,42],[68,45],[42,70],[45,84],[28,89],[35,81],[30,76],[22,85],[15,74],[24,62],[35,62],[61,35],[61,24]] },
+        { id: 'h_sax', name: 'Saxophone', smooth: false, pts: [[26,18],[41,16],[45,22],[49,62],[56,66],[61,51],[56,45],[75,38],[78,44],[69,51],[67,67],[56,82],[38,76],[35,26],[26,23]] },
+        { id: 'h_seahorse', name: 'Seahorse', smooth: true, pts: [[53,15],[65,20],[66,28],[77,32],[64,35],[65,46],[70,58],[62,72],[59,82],[67,85],[55,89],[47,77],[51,63],[42,50],[36,41],[43,35],[46,23]] },
+        { id: 'h_giraffe', name: 'Giraffe', smooth: false, pts: [[63,13],[66,13],[67,20],[71,14],[73,16],[70,22],[78,25],[77,30],[68,30],[59,52],[56,64],[58,87],[53,87],[51,67],[46,67],[45,87],[41,87],[40,65],[34,66],[34,87],[29,87],[29,65],[24,71],[22,69],[26,59],[35,51],[47,51],[61,27],[59,22]] },
+        { id: 'h_piano', name: 'Grand Piano', smooth: true, pts: [[22,16],[52,16],[72,28],[84,48],[84,68],[74,76],[74,86],[66,86],[66,76],[36,76],[36,86],[28,86],[28,76],[20,76],[20,42]] },
+        { id: 'h_rooster', name: 'Rooster', smooth: false, pts: [[64,16],[70,22],[76,18],[76,28],[84,32],[75,36],[72,48],[78,62],[64,72],[56,74],[58,86],[64,86],[52,86],[50,74],[42,74],[38,86],[44,86],[32,86],[36,70],[22,64],[14,44],[26,48],[18,32],[34,42],[44,44],[58,34],[58,22]] },
+        { id: 'h_violin', name: 'Violin', smooth: true, pts: [[47,12],[53,12],[54,37],[65,42],[62,55],[67,67],[62,84],[50,88],[38,84],[33,67],[38,55],[35,42],[46,37]] },
+        { id: 'h_scissors', name: 'Scissors', smooth: false, pts: [[22,14],[46,48],[78,14],[84,20],[54,54],[74,76],[66,86],[54,78],[50,62],[46,78],[34,86],[26,76],[46,54],[16,20]] },
+        { id: 'h_roo', name: 'Kangaroo', smooth: false, pts: [[66,18],[72,14],[74,22],[82,26],[74,32],[68,42],[76,48],[70,54],[62,48],[64,64],[70,82],[78,84],[78,88],[58,88],[54,72],[44,72],[22,86],[14,82],[38,60],[48,46],[60,30]] },
+        { id: 'h_flamingo', name: 'Flamingo', smooth: false, pts: [[56,15],[65,18],[72,28],[68,33],[61,28],[59,46],[68,54],[64,66],[54,68],[54,88],[49,88],[49,68],[38,75],[48,75],[48,79],[33,79],[44,66],[32,58],[36,46],[52,44],[52,24]] },
+        { id: 'h_moto', name: 'Motorcycle', smooth: false, pts: [[56,28],[68,28],[74,44],[84,54],[88,68],[80,80],[66,80],[60,68],[40,68],[34,80],[20,80],[12,68],[16,54],[28,50],[38,44],[54,44]] },
+        { id: 'h_dragon', name: 'Winged Dragon', smooth: false, pts: [[65,18],[80,15],[75,26],[85,32],[72,36],[65,45],[83,44],[88,55],[73,57],[64,64],[70,84],[59,84],[55,70],[44,70],[39,84],[28,84],[35,63],[16,58],[14,52],[32,52],[25,33],[41,38],[49,24],[56,37]] },
+        { id: 'h_octo', name: 'Octopus', smooth: true, pts: [[50,14],[67,20],[72,38],[64,52],[84,64],[78,74],[62,64],[68,84],[58,86],[52,68],[48,68],[42,86],[32,84],[38,64],[22,74],[16,64],[36,52],[28,38],[33,20]] },
+        { id: 'h_harp', name: 'Concert Harp', smooth: false, pts: [[24,14],[34,14],[56,28],[78,24],[72,42],[46,74],[76,74],[78,86],[20,86],[20,74],[24,74]] }
       ]
     };
 
-    // Build all 405 shapes (135 Easy, 135 Medium, 135 Hard)
-    const ALL_SHAPES = { Easy: [], Medium: [], Hard: [] };
-    const SHAPE_BY_ID = {};
-
-    ['Easy', 'Medium', 'Hard'].forEach(function(tier) {
-      const list = ARCHETYPE_CATALOG[tier];
-      for (let v = 0; v < TIER_VARIANT_SPECS.length; v++) {
-        const spec = TIER_VARIANT_SPECS[v];
-        for (let i = 0; i < list.length; i++) {
-          const arch = list[i][0];
-          const baseName = list[i][1];
-          const id = tier.charAt(0).toLowerCase() + '_' + arch + '_' + v;
-          const shape = {
-            id: id,
-            name: baseName + spec.suffix,
-            difficulty: tier,
-            arch: arch,
-            rot: spec.rot,
-            sx: spec.sx,
-            sy: spec.sy,
-            flipX: spec.flipX
-          };
-          ALL_SHAPES[tier].push(shape);
-          SHAPE_BY_ID[id] = shape;
-        }
-      }
-    });
-
     // =========================================================================
-    // 5. DETERMINISTIC CYCLE-SEEDED DAILY ROTATION (135 DAYS PER CYCLE)
+    // 5. MULBERRY32 + 405-SHAPE SCHEDULE & DAILY MODE ENGINE
     // =========================================================================
     function mulberry32(seed) {
       let a = seed >>> 0;
@@ -887,51 +745,127 @@
       };
     }
 
+    function normalizePts100(pts, pad) {
+      const p = pad || 14;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        const x = pts[i][0], y = pts[i][1];
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+      const w = Math.max(1, maxX - minX), h = Math.max(1, maxY - minY);
+      const s = Math.min((100 - p * 2) / w, (100 - p * 2) / h);
+      const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5;
+      return pts.map(function(pt) { return [50 + (pt[0] - cx) * s, 50 + (pt[1] - cy) * s]; });
+    }
+
+    function generateProceduralShape(tier, slotNum, cycleIndex) {
+      const tierCode = tier === 'Easy' ? 101 : (tier === 'Medium' ? 202 : 303);
+      const seed = ((cycleIndex + 1) * 100003) ^ (tierCode * 7919) ^ (slotNum * 104729);
+      const rng = mulberry32(seed);
+      const variant = slotNum % 3;
+      const numTag = Math.floor(slotNum / 3) + 1;
+      const pts = [];
+
+      if (tier === 'Easy') {
+        const n = 10, p1 = rng() * 6.28, p2 = rng() * 6.28;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          const r = 28 + 6 * Math.sin(a * 2 + p1) + 4 * Math.cos(a * 3 + p2);
+          pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+        }
+        const names = ['River Stone', 'Clay Vessel', 'Botanical Leaf'];
+        return { id: 'p_e_' + cycleIndex + '_' + slotNum, name: names[variant] + ' #' + numTag, smooth: true, pts: normalizePts100(pts), difficulty: 'Easy' };
+      }
+
+      if (tier === 'Medium') {
+        const n = 14, p1 = rng() * 6.28, p2 = rng() * 6.28;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          const r = 25 + 9 * Math.sin(a * 3 + p1) + 6 * Math.cos(a * 5 + p2);
+          pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+        }
+        const names = ['Volcanic Island', 'Crystal Cluster', 'Mountain Ridge'];
+        return { id: 'p_m_' + cycleIndex + '_' + slotNum, name: names[variant] + ' #' + numTag, smooth: variant === 0, pts: normalizePts100(pts), difficulty: 'Medium' };
+      }
+
+      const n = 16, p1 = rng() * 6.28, p2 = rng() * 6.28;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const spike = (i % 2 === 0) ? (27 + rng() * 9) : (13 + rng() * 6);
+        const r = spike + 6 * Math.sin(a * 3 + p1) + 4 * Math.cos(a * 5 + p2);
+        pts.push([Math.cos(a) * Math.max(8, r), Math.sin(a) * Math.max(8, r)]);
+      }
+      const names = ['Coral Monolith', 'Jagged Fjord', 'Bonsai Canopy'];
+      return { id: 'p_h_' + cycleIndex + '_' + slotNum, name: names[variant] + ' #' + numTag, smooth: variant !== 1, pts: normalizePts100(pts), difficulty: 'Hard' };
+    }
+
+    const CYCLE_LEN = 135; // 135 per tier * 3 tiers = 405 shapes
     const scheduleCache = {};
+
     function getCycleSchedule(cycleIndex, tier) {
       const key = cycleIndex + '_' + tier;
       if (scheduleCache[key]) return scheduleCache[key];
-      const pool = ALL_SHAPES[tier].slice();
-      const tierSeed = tier === 'Easy' ? 17 : (tier === 'Medium' ? 41 : 73);
-      const rng = mulberry32(((cycleIndex + 1) * 2654435761) ^ (tierSeed * 131));
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+
+      const hc = HANDCRAFTED[tier].map(function(item) {
+        return { id: item.id, name: item.name, smooth: item.smooth, pts: item.pts, difficulty: tier };
+      });
+      const proc = [];
+      for (let i = 0; i < CYCLE_LEN - hc.length; i++) {
+        proc.push(generateProceduralShape(tier, i, cycleIndex));
       }
+
+      // Shuffle handcrafted first so early launch days showcase iconic silhouettes
+      const tierSeed = tier === 'Easy' ? 11 : (tier === 'Medium' ? 29 : 53);
+      const rng1 = mulberry32(((cycleIndex + 1) * 2654435761) ^ (tierSeed * 97));
+      for (let i = hc.length - 1; i > 0; i--) {
+        const j = Math.floor(rng1() * (i + 1));
+        const tmp = hc[i]; hc[i] = hc[j]; hc[j] = tmp;
+      }
+      const rng2 = mulberry32(((cycleIndex + 7) * 1597334677) ^ (tierSeed * 131));
+      for (let i = proc.length - 1; i > 0; i--) {
+        const j = Math.floor(rng2() * (i + 1));
+        const tmp = proc[i]; proc[i] = proc[j]; proc[j] = tmp;
+      }
+
+      const pool = hc.concat(proc);
       scheduleCache[key] = pool;
       return pool;
     }
 
     function getShapeForDayIndex(dayIndex, tier) {
       const safe = Math.max(0, dayIndex);
-      const len = ALL_SHAPES[tier].length; // 135
-      return getCycleSchedule(Math.floor(safe / len), tier)[safe % len];
+      return getCycleSchedule(Math.floor(safe / CYCLE_LEN), tier)[safe % CYCLE_LEN];
+    }
+
+    // Daily Target Ratio for Medium (Day #1 = 70/30, Day #2 = 70/30, then rotates)
+    const MEDIUM_RATIOS = [70, 70, 65, 75, 60, 70, 65, 75];
+    function getMediumTargetRatio(dayIndex) {
+      return MEDIUM_RATIOS[Math.max(0, dayIndex) % MEDIUM_RATIOS.length];
+    }
+
+    function getTierModeInfo(tier, dayIndex) {
+      if (tier === 'Easy') {
+        return { kind: 'half', targetHi: 50, targetLo: 50, shortLabel: '50/50', goalLabel: '50 / 50' };
+      }
+      if (tier === 'Medium') {
+        const hi = getMediumTargetRatio(dayIndex);
+        const lo = 100 - hi;
+        return { kind: 'ratio', targetHi: hi, targetLo: lo, shortLabel: hi + '/' + lo, goalLabel: hi + ' / ' + lo };
+      }
+      return { kind: 'quarter', targetHi: 25, targetLo: 25, shortLabel: '25×4', goalLabel: '25 × 4' };
     }
 
     // =========================================================================
-    // 6. DATE HELPERS, PIXEL-MASK MATH & FULL-RES RETINA VECTOR RENDERER
+    // 6. DATE HELPERS, PIXEL-MASK MATH & MIDNIGHT ROLLOVER
     // =========================================================================
-    // Launch Day = Dec 2, 2026 (Day #1)
-    const EPOCH_DATE = new Date(2026, 11, 2);
-    const MASK_SIZE = 320;
-    const scratchCanvas = document.createElement('canvas');
-    scratchCanvas.width = MASK_SIZE;
-    scratchCanvas.height = MASK_SIZE;
-    const scratchCtx = scratchCanvas.getContext('2d', { willReadFrequently: true });
-
+    const EPOCH_DATE = new Date(2026, 11, 2); // Dec 2, 2026 = Day #1
+    const MASK_SIZE = 300;
     const maskCanvas = document.createElement('canvas');
     maskCanvas.width = MASK_SIZE;
     maskCanvas.height = MASK_SIZE;
     const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
-
-    // Full-resolution HiDPI vector buffer so silhouettes are razor-sharp on Retina & PC
-    const hiResCanvas = document.createElement('canvas');
-    hiResCanvas.width = 720;
-    hiResCanvas.height = 720;
-    const hiResCtx = hiResCanvas.getContext('2d');
     let maskPixels = null;
-    let shapeNorm = { scale: 1, cx: 50, cy: 50 };
-    let hiResCacheKey = '';
 
     function formatDateKey(d) {
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -954,84 +888,16 @@
       return c;
     }
 
-    function drawNormalizedVectorShape(c, pixelSize, shape, color) {
-      const ops = ARCHETYPES[shape.arch] || ARCHETYPES.pizza;
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.clearRect(0, 0, pixelSize, pixelSize);
-      c.save();
-      c.scale(pixelSize / 100, pixelSize / 100);
-      c.translate(50, 50);
-      c.scale(shapeNorm.scale, shapeNorm.scale);
-      c.translate(-shapeNorm.cx, -shapeNorm.cy);
-      c.translate(50, 50);
-      if (shape.rot) c.rotate(shape.rot);
-      c.scale((shape.flipX ? -1 : 1) * (shape.sx || 1), shape.sy || 1);
-      c.translate(-50, -50);
-      c.fillStyle = color;
-      for (let i = 0; i < ops.length; i++) drawDSLOp(c, ops[i]);
-      c.restore();
-    }
-
     function buildShapeMask(shape) {
-      const ops = ARCHETYPES[shape.arch] || ARCHETYPES.pizza;
-      scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
-      scratchCtx.clearRect(0, 0, MASK_SIZE, MASK_SIZE);
-      scratchCtx.save();
-      scratchCtx.scale(MASK_SIZE / 100, MASK_SIZE / 100);
-      scratchCtx.translate(50, 50);
-      if (shape.rot) scratchCtx.rotate(shape.rot);
-      scratchCtx.scale((shape.flipX ? -1 : 1) * (shape.sx || 1), shape.sy || 1);
-      scratchCtx.translate(-50, -50);
-      scratchCtx.fillStyle = '#000000';
-      for (let i = 0; i < ops.length; i++) drawDSLOp(scratchCtx, ops[i]);
-      scratchCtx.restore();
-
-      const raw = scratchCtx.getImageData(0, 0, MASK_SIZE, MASK_SIZE).data;
-      let minX = MASK_SIZE, maxX = 0, minY = MASK_SIZE, maxY = 0;
-      for (let y = 0; y < MASK_SIZE; y += 2) {
-        const rowOff = y * MASK_SIZE * 4;
-        for (let x = 0; x < MASK_SIZE; x += 2) {
-          if (raw[rowOff + x * 4 + 3] > 64) {
-            if (x < minX) minX = x; if (x > maxX) maxX = x;
-            if (y < minY) minY = y; if (y > maxY) maxY = y;
-          }
-        }
-      }
-
-      if (maxX > minX && maxY > minY) {
-        const to100 = 100 / MASK_SIZE;
-        const uMinX = minX * to100, uMaxX = (maxX + 2) * to100;
-        const uMinY = minY * to100, uMaxY = (maxY + 2) * to100;
-        const uW = Math.max(1, uMaxX - uMinX);
-        const uH = Math.max(1, uMaxY - uMinY);
-        shapeNorm = {
-          scale: Math.min(78 / uW, 78 / uH),
-          cx: (uMinX + uMaxX) * 0.5,
-          cy: (uMinY + uMaxY) * 0.5
-        };
-      } else {
-        shapeNorm = { scale: 1, cx: 50, cy: 50 };
-      }
-
-      drawNormalizedVectorShape(maskCtx, MASK_SIZE, shape, '#000000');
+      maskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      maskCtx.clearRect(0, 0, MASK_SIZE, MASK_SIZE);
+      maskCtx.save();
+      maskCtx.scale(MASK_SIZE / 100, MASK_SIZE / 100);
+      maskCtx.fillStyle = '#000000';
+      traceShapePath(maskCtx, shape);
+      maskCtx.fill();
+      maskCtx.restore();
       maskPixels = maskCtx.getImageData(0, 0, MASK_SIZE, MASK_SIZE).data;
-      hiResCacheKey = '';
-    }
-
-    function drawTintedShape(c, color) {
-      if (!currentShape) return;
-      const targetPx = Math.max(640, canvas.width || 720);
-      if (hiResCanvas.width !== targetPx || hiResCanvas.height !== targetPx) {
-        hiResCanvas.width = targetPx;
-        hiResCanvas.height = targetPx;
-        hiResCacheKey = '';
-      }
-      const key = currentShape.id + '|' + color + '|' + targetPx;
-      if (hiResCacheKey !== key) {
-        drawNormalizedVectorShape(hiResCtx, targetPx, currentShape, color);
-        hiResCacheKey = key;
-      }
-      c.drawImage(hiResCanvas, 0, 0, 100, 100);
     }
 
     function evaluateCutLine(nx, ny, d) {
@@ -1069,14 +935,93 @@
       };
     }
 
-    function findExact5050Offset(nx, ny) {
+    function evaluateQuadCuts(l1, l2) {
+      const scale = MASK_SIZE / 100;
+      const d1m = l1.d * scale, d2m = l2.d * scale;
+      const data = maskPixels;
+      const areas = [0, 0, 0, 0];
+      const sumX = [0, 0, 0, 0];
+      const sumY = [0, 0, 0, 0];
+
+      for (let y = 0; y < MASK_SIZE; y++) {
+        const rowOff = y * MASK_SIZE * 4;
+        const ny1Term = l1.ny * (y + 0.5) + d1m;
+        const ny2Term = l2.ny * (y + 0.5) + d2m;
+        for (let x = 0; x < MASK_SIZE; x++) {
+          if (data[rowOff + x * 4 + 3] > 128) {
+            const s1 = l1.nx * (x + 0.5) + ny1Term;
+            const s2 = l2.nx * (x + 0.5) + ny2Term;
+            const q = (s1 >= 0 ? 2 : 0) + (s2 >= 0 ? 1 : 0);
+            areas[q]++;
+            sumX[q] += x + 0.5;
+            sumY[q] += y + 0.5;
+          }
+        }
+      }
+
+      const total = (areas[0] + areas[1] + areas[2] + areas[3]) || 1;
+      const to100 = 100 / MASK_SIZE;
+      const rawPcts = areas.map(function(a) { return (a / total) * 100; });
+      const centroids = areas.map(function(a, i) {
+        return a > 0
+          ? { x: (sumX[i] / a) * to100, y: (sumY[i] / a) * to100 }
+          : { x: 50, y: 50 };
+      });
+      const avgDev = (
+        Math.abs(rawPcts[0] - 25) +
+        Math.abs(rawPcts[1] - 25) +
+        Math.abs(rawPcts[2] - 25) +
+        Math.abs(rawPcts[3] - 25)
+      ) / 4;
+
+      return {
+        pcts: rawPcts,
+        centroids: centroids,
+        minPct: Math.min(rawPcts[0], rawPcts[1], rawPcts[2], rawPcts[3]),
+        dev: avgDev
+      };
+    }
+
+    function findExactRatioOffset(nx, ny, targetPctA) {
       let lo = -160, hi = 160;
       for (let i = 0; i < 20; i++) {
         const mid = (lo + hi) * 0.5;
-        if (evaluateCutLine(nx, ny, mid).pctA > 50) lo = mid;
+        if (evaluateCutLine(nx, ny, mid).pctA > targetPctA) lo = mid;
         else hi = mid;
       }
       return (lo + hi) * 0.5;
+    }
+
+    function findExact5050Offset(nx, ny) {
+      return findExactRatioOffset(nx, ny, 50);
+    }
+
+    function findExactQuarterCuts() {
+      function evalAngle(theta) {
+        const nx1 = Math.cos(theta), ny1 = Math.sin(theta);
+        const nx2 = -Math.sin(theta), ny2 = Math.cos(theta);
+        const d1 = findExact5050Offset(nx1, ny1);
+        const d2 = findExact5050Offset(nx2, ny2);
+        const l1 = { nx: nx1, ny: ny1, d: d1 };
+        const l2 = { nx: nx2, ny: ny2, d: d2 };
+        const res = evaluateQuadCuts(l1, l2);
+        return { l1: l1, l2: l2, q0: res.pcts[0] };
+      }
+      let lo = 0, hi = Math.PI * 0.5;
+      let vLo = evalAngle(lo);
+      let best = vLo;
+      for (let i = 0; i < 10; i++) {
+        const mid = (lo + hi) * 0.5;
+        const vMid = evalAngle(mid);
+        if (Math.abs(vMid.q0 - 25) < Math.abs(best.q0 - 25)) best = vMid;
+        if ((vLo.q0 - 25) * (vMid.q0 - 25) <= 0) {
+          hi = mid;
+        } else {
+          lo = mid;
+          vLo = vMid;
+        }
+      }
+      return { isQuad: true, l1: best.l1, l2: best.l2 };
     }
 
     function lineFromPoints(p1, p2) {
@@ -1092,16 +1037,16 @@
     // =========================================================================
     const MAX_CUTS = 3;
     let previewDayOffset = 0;
+    let lastKnownTodayKey = formatDateKey(getLocalToday());
     let activeDate = getLocalToday();
-    let lastKnownTodayKey = formatDateKey(activeDate);
     let activeDayIndex = getDayIndexForDate(activeDate);
     let currentTier = 'Easy';
     let currentShape = null;
     let isCustomShapePractice = false;
     let archiveSubTab = 'days';
-    let catalogFilter = 'All';
 
     let cuts = [];
+    let pendingCut1 = null;
     let isTierComplete = false;
     let activeDisplayCut = null;
     let showSolution5050 = false;
@@ -1111,8 +1056,8 @@
     let challengeTarget = null;
     const previewSessionCache = {};
 
-    let autoAdvTimer = null, autoAdvPaused = false, autoAdvAction = null;
-    let autoAdvDuration = 2200, autoAdvStart = 0, autoAdvElapsed = 0;
+    let autoAdvInterval = null, autoAdvPaused = false, autoAdvAction = null;
+    let autoAdvDuration = 2100, autoAdvStart = 0, autoAdvElapsed = 0;
 
     let isDragging = false, dragStart = null, dragCurr = null, dragStartClient = null;
     let sepProgress = 0, sepAnimStart = 0, confettiParticles = [];
@@ -1127,12 +1072,11 @@
       const rect = wrap.getBoundingClientRect();
       const cssSize = Math.max(240, Math.floor(rect.width || wrap.clientWidth || 320));
       canvasSize = cssSize;
-      canvasDpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasDpr = Math.min(window.devicePixelRatio || 1, 3);
       const px = Math.floor(cssSize * canvasDpr);
       if (canvas.width !== px || canvas.height !== px) {
         canvas.width = px;
         canvas.height = px;
-        hiResCacheKey = '';
       }
       renderCanvas();
     }
@@ -1177,6 +1121,7 @@
       currentShape = customShape || getShapeForDayIndex(activeDayIndex, tier);
 
       cuts = [];
+      pendingCut1 = null;
       isTierComplete = false;
       activeDisplayCut = null;
       showSolution5050 = false;
@@ -1218,8 +1163,19 @@
     function prepareNextCut() {
       if (isTierComplete) return;
       activeDisplayCut = null;
+      pendingCut1 = null;
       sepProgress = 0;
       document.getElementById('btnQuickNextCut').classList.add('hidden');
+      document.getElementById('btnRedoCut1').classList.add('hidden');
+      updateAllUI();
+      renderCanvas();
+    }
+
+    function undoHardCut1() {
+      if (isTierComplete || !pendingCut1) return;
+      pendingCut1 = null;
+      SFX.tick();
+      updateAllUI();
       renderCanvas();
     }
 
@@ -1262,13 +1218,55 @@
         return;
       }
 
-      const roundedA = Math.round(evalRes.pctA * 10) / 10;
-      const roundedB = Math.round((100 - roundedA) * 10) / 10;
-      const cutObj = {
-        nx: line.nx, ny: line.ny, d: line.d,
-        pctA: roundedA, pctB: roundedB, dev: Math.abs(50 - evalRes.pctA),
-        cxA: evalRes.cxA, cyA: evalRes.cyA, cxB: evalRes.cxB, cyB: evalRes.cyB
-      };
+      const modeInfo = getTierModeInfo(currentTier, activeDayIndex);
+      let cutObj = null;
+
+      if (modeInfo.kind === 'quarter') {
+        if (!pendingCut1) {
+          if (evalRes.pctA < 2 || evalRes.pctB < 2) {
+            showCanvasHint('Slice closer to the middle');
+            renderCanvas();
+            return;
+          }
+          pendingCut1 = { nx: line.nx, ny: line.ny, d: line.d };
+          SFX.slice();
+          updateAllUI();
+          renderCanvas();
+          return;
+        } else {
+          const line2 = { nx: line.nx, ny: line.ny, d: line.d };
+          const quad = evaluateQuadCuts(pendingCut1, line2);
+          if (quad.minPct < 0.5) {
+            showCanvasHint('Cross Cut 1 to split into 4 pieces');
+            renderCanvas();
+            return;
+          }
+          const r0 = Math.round(quad.pcts[0] * 10) / 10;
+          const r1 = Math.round(quad.pcts[1] * 10) / 10;
+          const r2 = Math.round(quad.pcts[2] * 10) / 10;
+          const r3 = Math.max(0, Math.round((100 - r0 - r1 - r2) * 10) / 10);
+          cutObj = {
+            isQuad: true,
+            l1: pendingCut1,
+            l2: line2,
+            pcts: [r0, r1, r2, r3],
+            centroids: quad.centroids,
+            dev: quad.dev
+          };
+          pendingCut1 = null;
+        }
+      } else {
+        const roundedA = Math.round(evalRes.pctA * 10) / 10;
+        const roundedB = Math.round((100 - roundedA) * 10) / 10;
+        const hiPct = Math.max(evalRes.pctA, evalRes.pctB);
+        const dev = Math.abs(hiPct - modeInfo.targetHi);
+        cutObj = {
+          isQuad: false,
+          nx: line.nx, ny: line.ny, d: line.d,
+          pctA: roundedA, pctB: roundedB, dev: dev,
+          cxA: evalRes.cxA, cyA: evalRes.cyA, cxB: evalRes.cxB, cyB: evalRes.cyB
+        };
+      }
 
       cuts.push(cutObj);
       activeDisplayCut = cutObj;
@@ -1298,8 +1296,8 @@
             saveTierResult(dateKey, currentTier, cuts.slice(), best);
           }
 
-          if (currentTier === 'Easy') startAutoAdvance('Medium', 2200);
-          else if (currentTier === 'Medium') startAutoAdvance('Hard', 2200);
+          if (currentTier === 'Easy') startAutoAdvance('Medium', 2100);
+          else if (currentTier === 'Medium') startAutoAdvance('Hard', 2100);
           else if (currentTier === 'Hard') startAutoAdvance('Summary', 1800);
         }
       }
@@ -1308,58 +1306,70 @@
       requestAnimationFrame(animateFrame);
     }
 
-    // Auto-Advance Controls
+    // Bulletproof Interval-Driven Auto-Advance Controls
     function startAutoAdvance(action, durationMs) {
       cancelAutoAdvance();
       autoAdvAction = action;
       autoAdvDuration = durationMs;
       autoAdvPaused = false;
       autoAdvElapsed = 0;
-      autoAdvStart = performance.now();
+      autoAdvStart = Date.now();
 
       const bar = document.getElementById('autoAdvanceBar');
       const title = document.getElementById('autoAdvanceTitle');
       const sub = document.getElementById('autoAdvanceSub');
       const nextLbl = document.getElementById('autoNextLabel');
+      const medInfo = getTierModeInfo('Medium', activeDayIndex);
 
-      if (action === 'Medium') { title.textContent = 'Easy Complete · Next: Medium'; nextLbl.textContent = 'Next'; }
-      else if (action === 'Hard') { title.textContent = 'Medium Complete · Next: Hard'; nextLbl.textContent = 'Next'; }
-      else { title.textContent = 'All 3 Splits Complete'; nextLbl.textContent = 'Summary'; }
+      if (action === 'Medium') {
+        title.textContent = 'Easy Complete · Next: Medium (' + medInfo.shortLabel + ')';
+        nextLbl.textContent = 'Go Now';
+      } else if (action === 'Hard') {
+        title.textContent = 'Medium Complete · Next: Hard (25×4)';
+        nextLbl.textContent = 'Go Now';
+      } else {
+        title.textContent = 'All 3 Daily Splits Complete!';
+        nextLbl.textContent = 'Summary';
+      }
 
-      sub.textContent = 'Advancing automatically...';
+      sub.textContent = 'Skipping to next difficulty automatically...';
       document.getElementById('autoPauseIcon').innerHTML = SVG_ICONS.pause;
-      document.getElementById('autoPauseLabel').textContent = 'Pause';
+      document.getElementById('autoPauseLabel').textContent = 'Stay';
+      document.getElementById('autoAdvanceFill').style.width = '0%';
       bar.classList.remove('hidden');
-      tickAutoAdvance();
+
+      autoAdvInterval = setInterval(tickAutoAdvance, 50);
     }
 
     function tickAutoAdvance() {
       if (!autoAdvAction || autoAdvPaused) return;
-      const elapsed = autoAdvElapsed + (performance.now() - autoAdvStart);
-      document.getElementById('autoAdvanceFill').style.width = Math.min(100, (elapsed / autoAdvDuration) * 100) + '%';
-      if (elapsed >= autoAdvDuration) executeAutoAdvanceNow();
-      else autoAdvTimer = requestAnimationFrame(tickAutoAdvance);
+      const elapsed = autoAdvElapsed + (Date.now() - autoAdvStart);
+      const pct = Math.min(100, (elapsed / autoAdvDuration) * 100);
+      document.getElementById('autoAdvanceFill').style.width = pct + '%';
+      if (elapsed >= autoAdvDuration) {
+        executeAutoAdvanceNow();
+      }
     }
 
     function pauseAutoAdvance() {
       if (!autoAdvAction || autoAdvPaused) return;
       autoAdvPaused = true;
-      autoAdvElapsed += performance.now() - autoAdvStart;
-      if (autoAdvTimer) cancelAnimationFrame(autoAdvTimer);
+      autoAdvElapsed += Date.now() - autoAdvStart;
+      if (autoAdvInterval) { clearInterval(autoAdvInterval); autoAdvInterval = null; }
       document.getElementById('autoPauseIcon').innerHTML = SVG_ICONS.play;
       document.getElementById('autoPauseLabel').textContent = 'Resume';
-      document.getElementById('autoAdvanceSub').textContent = 'Paused — take your time';
+      document.getElementById('autoAdvanceSub').textContent = 'Paused — tap Go Now when ready';
     }
 
     function toggleAutoAdvancePause() {
       if (!autoAdvAction) return;
       if (autoAdvPaused) {
         autoAdvPaused = false;
-        autoAdvStart = performance.now();
+        autoAdvStart = Date.now();
         document.getElementById('autoPauseIcon').innerHTML = SVG_ICONS.pause;
-        document.getElementById('autoPauseLabel').textContent = 'Pause';
-        document.getElementById('autoAdvanceSub').textContent = 'Advancing automatically...';
-        tickAutoAdvance();
+        document.getElementById('autoPauseLabel').textContent = 'Stay';
+        document.getElementById('autoAdvanceSub').textContent = 'Skipping to next difficulty automatically...';
+        autoAdvInterval = setInterval(tickAutoAdvance, 50);
       } else {
         pauseAutoAdvance();
       }
@@ -1373,9 +1383,16 @@
       else if (act === 'Summary') openSummaryModal();
     }
 
+    function advanceToNextTier() {
+      cancelAutoAdvance();
+      if (currentTier === 'Easy') selectTier('Medium');
+      else if (currentTier === 'Medium') selectTier('Hard');
+      else openSummaryModal();
+    }
+
     function cancelAutoAdvance() {
-      if (autoAdvTimer) cancelAnimationFrame(autoAdvTimer);
-      autoAdvTimer = null; autoAdvAction = null; autoAdvPaused = false;
+      if (autoAdvInterval) { clearInterval(autoAdvInterval); autoAdvInterval = null; }
+      autoAdvAction = null; autoAdvPaused = false;
       document.getElementById('autoAdvanceBar').classList.add('hidden');
       document.getElementById('autoAdvanceFill').style.width = '0%';
     }
@@ -1451,7 +1468,7 @@
     });
 
     // =========================================================================
-    // 8. CANVAS RENDERING (High-Contrast Dual-Layer Cut Lines & HiDPI Vectors)
+    // 8. FULL-RES RETINA VECTOR CANVAS RENDERING
     // =========================================================================
     function getExtendedLineEndpoints(nx, ny, d) {
       const px = -nx * d, py = -ny * d, tx = ny, ty = -nx, L = 220;
@@ -1466,6 +1483,22 @@
       c.lineTo(pts.x2 + ex, pts.y2 + ey); c.lineTo(pts.x1 + ex, pts.y1 + ey);
       c.closePath();
       c.clip();
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function drawTintedShape(c, fillColor) {
+      c.fillStyle = fillColor;
+      traceShapePath(c, currentShape);
+      c.fill();
     }
 
     function drawPercentageBadge(c, x, y, text, bgColor) {
@@ -1490,16 +1523,12 @@
       c.save();
       c.translate(x, y);
       c.rotate(angle);
-      c.shadowColor = 'rgba(0, 0, 0, 0.28)';
-      c.shadowBlur = 4;
-      c.shadowOffsetY = 1;
       c.fillStyle = '#FFFFFF';
-      c.strokeStyle = '#E04F26';
-      c.lineWidth = 0.65;
-      c.beginPath(); c.arc(0, 0, 3.8, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.shadowColor = 'transparent';
       c.strokeStyle = '#1A1816';
-      c.lineWidth = 0.7;
+      c.lineWidth = 0.5;
+      c.beginPath(); c.arc(0, 0, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.strokeStyle = '#D95D39';
+      c.lineWidth = 0.65;
       c.lineCap = 'round';
       c.beginPath(); c.moveTo(-1.8, -1.2); c.lineTo(2.1, 0.8); c.stroke();
       c.beginPath(); c.moveTo(-1.8, 1.2); c.lineTo(2.1, -0.8); c.stroke();
@@ -1507,19 +1536,15 @@
     }
 
     function drawGhostCutLines(c) {
-      if (cuts.length === 0 || activeDisplayCut) return;
+      if (cuts.length === 0 || activeDisplayCut || currentTier === 'Hard') return;
       for (let idx = 0; idx < cuts.length; idx++) {
         const gc = cuts[idx];
+        if (gc.isQuad) continue;
         const pts = getExtendedLineEndpoints(gc.nx, gc.ny, gc.d);
         c.save();
-        // High-contrast white outer halo + slate-teal dashed core
-        c.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-        c.lineWidth = 1.15;
-        c.setLineDash([2.0, 1.6]);
-        c.beginPath(); c.moveTo(pts.x1, pts.y1); c.lineTo(pts.x2, pts.y2); c.stroke();
-
-        c.strokeStyle = 'rgba(43, 91, 108, 0.85)';
-        c.lineWidth = 0.5;
+        c.strokeStyle = 'rgba(26, 24, 22, 0.22)';
+        c.lineWidth = 0.4;
+        c.setLineDash([1.2, 1.4]);
         c.beginPath(); c.moveTo(pts.x1, pts.y1); c.lineTo(pts.x2, pts.y2); c.stroke();
 
         const px = -gc.nx * gc.d, py = -gc.ny * gc.d, tx = gc.ny, ty = -gc.nx;
@@ -1531,17 +1556,20 @@
         const label = gc.pctA.toFixed(1) + '/' + gc.pctB.toFixed(1);
         c.font = '600 2.7px "JetBrains Mono", monospace';
         const tw = c.measureText(label).width + 2.8;
-        c.fillStyle = 'rgba(245, 242, 235, 0.96)';
-        c.strokeStyle = 'rgba(43, 91, 108, 0.5)';
-        c.setLineDash([]); c.lineWidth = 0.35;
+        c.fillStyle = 'rgba(245, 242, 235, 0.94)';
+        c.strokeStyle = 'rgba(26, 24, 22, 0.25)';
+        c.setLineDash([]); c.lineWidth = 0.3;
         roundRectPath(c, mx - tw / 2, my - 2.4, tw, 4.8, 1.3);
         c.fill(); c.stroke();
-        c.fillStyle = '#1A1816';
+        c.fillStyle = 'rgba(26, 24, 22, 0.65)';
         c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillText(label, mx, my + 0.15);
         c.restore();
       }
     }
+
+    const QUAD_FILLS = ['#D95D39', '#2B5B6C', '#D49A3A', '#4A7C59'];
+    const QUAD_BADGES = ['#B84726', '#1F4755', '#A67521', '#345E41'];
 
     function renderCanvas() {
       if (!currentShape) return;
@@ -1561,88 +1589,153 @@
         const cut = activeDisplayCut;
         const shift = 2.8 * sepProgress;
 
-        // Terracotta Half
-        ctx.save();
-        ctx.translate(-cut.nx * shift, -cut.ny * shift);
-        clipHalfPlane(ctx, cut.nx, cut.ny, cut.d, -1);
-        drawTintedShape(ctx, '#D95D39');
-        ctx.restore();
+        if (cut.isQuad) {
+          const l1 = cut.l1, l2 = cut.l2;
+          for (let q = 0; q < 4; q++) {
+            const s1 = q >= 2 ? 1 : -1;
+            const s2 = (q % 2 === 1) ? 1 : -1;
+            let dx = s1 * l1.nx + s2 * l2.nx;
+            let dy = s1 * l1.ny + s2 * l2.ny;
+            const dl = Math.hypot(dx, dy) || 1;
+            dx = (dx / dl) * shift;
+            dy = (dy / dl) * shift;
 
-        // Deep Slate Teal Half
-        ctx.save();
-        ctx.translate(cut.nx * shift, cut.ny * shift);
-        clipHalfPlane(ctx, cut.nx, cut.ny, cut.d, 1);
-        drawTintedShape(ctx, '#2B5B6C');
-        ctx.restore();
+            ctx.save();
+            ctx.translate(dx, dy);
+            clipHalfPlane(ctx, l1.nx, l1.ny, l1.d, s1);
+            clipHalfPlane(ctx, l2.nx, l2.ny, l2.d, s2);
+            drawTintedShape(ctx, QUAD_FILLS[q]);
+            ctx.restore();
+          }
 
-        // Cut line
-        const pts = getExtendedLineEndpoints(cut.nx, cut.ny, cut.d);
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.lineWidth = 1.0; ctx.setLineDash([1.6, 1.4]);
-        ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(26, 24, 22, 0.45)';
-        ctx.lineWidth = 0.42;
-        ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
-        ctx.restore();
+          [l1, l2].forEach(function(ln) {
+            const pts = getExtendedLineEndpoints(ln.nx, ln.ny, ln.d);
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 1.0; ctx.setLineDash([1.6, 1.4]);
+            ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
+            ctx.strokeStyle = 'rgba(26, 24, 22, 0.45)';
+            ctx.lineWidth = 0.42;
+            ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
+            ctx.restore();
+          });
 
-        // High-Contrast Amber-Gold 50/50 Solution Line
-        if (showSolution5050 && solution5050Line) {
-          const sPts = getExtendedLineEndpoints(solution5050Line.nx, solution5050Line.ny, solution5050Line.d);
+          if (showSolution5050 && solution5050Line && solution5050Line.isQuad) {
+            [solution5050Line.l1, solution5050Line.l2].forEach(function(ln) {
+              const sPts = getExtendedLineEndpoints(ln.nx, ln.ny, ln.d);
+              ctx.save();
+              ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.55; ctx.setLineDash([2.4, 1.6]);
+              ctx.beginPath(); ctx.moveTo(sPts.x1, sPts.y1); ctx.lineTo(sPts.x2, sPts.y2); ctx.stroke();
+              ctx.strokeStyle = '#D97706'; ctx.lineWidth = 0.78;
+              ctx.beginPath(); ctx.moveTo(sPts.x1, sPts.y1); ctx.lineTo(sPts.x2, sPts.y2); ctx.stroke();
+              ctx.restore();
+            });
+            drawPercentageBadge(ctx, 50, 12, '25 × 4', '#D97706');
+          }
+
+          if (sepProgress > 0.25) {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, (sepProgress - 0.25) / 0.5);
+            for (let q = 0; q < 4; q++) {
+              const s1 = q >= 2 ? 1 : -1;
+              const s2 = (q % 2 === 1) ? 1 : -1;
+              let dx = s1 * l1.nx + s2 * l2.nx;
+              let dy = s1 * l1.ny + s2 * l2.ny;
+              const dl = Math.hypot(dx, dy) || 1;
+              const cPos = cut.centroids[q] || { x: 50, y: 50 };
+              drawPercentageBadge(
+                ctx,
+                cPos.x + (dx / dl) * shift,
+                cPos.y + (dy / dl) * shift,
+                cut.pcts[q].toFixed(1) + '%',
+                QUAD_BADGES[q]
+              );
+            }
+            ctx.restore();
+          }
+        } else {
           ctx.save();
-          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.55; ctx.setLineDash([2.4, 1.6]);
-          ctx.beginPath(); ctx.moveTo(sPts.x1, sPts.y1); ctx.lineTo(sPts.x2, sPts.y2); ctx.stroke();
-          ctx.strokeStyle = '#D97706'; ctx.lineWidth = 0.78;
-          ctx.beginPath(); ctx.moveTo(sPts.x1, sPts.y1); ctx.lineTo(sPts.x2, sPts.y2); ctx.stroke();
+          ctx.translate(-cut.nx * shift, -cut.ny * shift);
+          clipHalfPlane(ctx, cut.nx, cut.ny, cut.d, -1);
+          drawTintedShape(ctx, '#D95D39');
           ctx.restore();
 
-          const px = -solution5050Line.nx * solution5050Line.d, py = -solution5050Line.ny * solution5050Line.d;
-          const tx = solution5050Line.ny, ty = -solution5050Line.nx;
-          const dot = (50 - px) * tx + (50 - py) * ty;
-          drawPercentageBadge(ctx, px + tx * (dot - 32), py + ty * (dot - 32), '50 / 50', '#D97706');
-        }
-
-        if (sepProgress > 0.25) {
           ctx.save();
-          ctx.globalAlpha = Math.min(1, (sepProgress - 0.25) / 0.5);
-          drawPercentageBadge(ctx, cut.cxA - cut.nx * shift, cut.cyA - cut.ny * shift, cut.pctA.toFixed(1) + '%', '#B84726');
-          drawPercentageBadge(ctx, cut.cxB + cut.nx * shift, cut.cyB + cut.ny * shift, cut.pctB.toFixed(1) + '%', '#1F4755');
+          ctx.translate(cut.nx * shift, cut.ny * shift);
+          clipHalfPlane(ctx, cut.nx, cut.ny, cut.d, 1);
+          drawTintedShape(ctx, '#2B5B6C');
           ctx.restore();
+
+          const pts = getExtendedLineEndpoints(cut.nx, cut.ny, cut.d);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 1.0; ctx.setLineDash([1.6, 1.4]);
+          ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(26, 24, 22, 0.45)';
+          ctx.lineWidth = 0.42;
+          ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
+          ctx.restore();
+
+          if (showSolution5050 && solution5050Line && !solution5050Line.isQuad) {
+            const sPts = getExtendedLineEndpoints(solution5050Line.nx, solution5050Line.ny, solution5050Line.d);
+            ctx.save();
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.55; ctx.setLineDash([2.4, 1.6]);
+            ctx.beginPath(); ctx.moveTo(sPts.x1, sPts.y1); ctx.lineTo(sPts.x2, sPts.y2); ctx.stroke();
+            ctx.strokeStyle = '#D97706'; ctx.lineWidth = 0.78;
+            ctx.beginPath(); ctx.moveTo(sPts.x1, sPts.y1); ctx.lineTo(sPts.x2, sPts.y2); ctx.stroke();
+            ctx.restore();
+
+            const px = -solution5050Line.nx * solution5050Line.d, py = -solution5050Line.ny * solution5050Line.d;
+            const tx = solution5050Line.ny, ty = -solution5050Line.nx;
+            const dot = (50 - px) * tx + (50 - py) * ty;
+            const modeInfo = getTierModeInfo(currentTier, activeDayIndex);
+            drawPercentageBadge(ctx, px + tx * (dot - 32), py + ty * (dot - 32), modeInfo.goalLabel, '#D97706');
+          }
+
+          if (sepProgress > 0.25) {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, (sepProgress - 0.25) / 0.5);
+            drawPercentageBadge(ctx, cut.cxA - cut.nx * shift, cut.cyA - cut.ny * shift, cut.pctA.toFixed(1) + '%', '#B84726');
+            drawPercentageBadge(ctx, cut.cxB + cut.nx * shift, cut.cyB + cut.ny * shift, cut.pctB.toFixed(1) + '%', '#1F4755');
+            ctx.restore();
+          }
         }
       } else {
         drawTintedShape(ctx, '#1A1816');
         drawGhostCutLines(ctx);
+
+        if (pendingCut1) {
+          const pPts = getExtendedLineEndpoints(pendingCut1.nx, pendingCut1.ny, pendingCut1.d);
+          ctx.save();
+          ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.7;
+          ctx.beginPath(); ctx.moveTo(pPts.x1, pPts.y1); ctx.lineTo(pPts.x2, pPts.y2); ctx.stroke();
+          ctx.strokeStyle = '#2B5B6C'; ctx.lineWidth = 0.85;
+          ctx.beginPath(); ctx.moveTo(pPts.x1, pPts.y1); ctx.lineTo(pPts.x2, pPts.y2); ctx.stroke();
+          ctx.restore();
+        }
       }
 
-      // Live High-Contrast Dual-Layer Cut Line + Scissor-Blade Tip
+      // Live Dragging Cut Line + High-Contrast Dual-Layer Blade
       if (isDragging && dragStart && dragCurr) {
         const line = lineFromPoints(dragStart, dragCurr);
         if (line.len > 2) {
           const pts = getExtendedLineEndpoints(line.nx, line.ny, line.d);
           ctx.save();
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-          ctx.lineWidth = 1.4; ctx.setLineDash([2.2, 1.6]);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 1.25; ctx.setLineDash([1.8, 1.4]);
           ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
-
-          ctx.strokeStyle = '#E04F26';
-          ctx.lineWidth = 0.6;
+          ctx.strokeStyle = 'rgba(26, 24, 22, 0.45)'; ctx.lineWidth = 0.5;
           ctx.beginPath(); ctx.moveTo(pts.x1, pts.y1); ctx.lineTo(pts.x2, pts.y2); ctx.stroke();
           ctx.restore();
         }
-
-        // Solid white casing + vivid vermilion-terracotta core for active segment
         ctx.save();
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.85;
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.setLineDash([2.0, 1.4]);
         ctx.beginPath(); ctx.moveTo(dragStart.x, dragStart.y); ctx.lineTo(dragCurr.x, dragCurr.y); ctx.stroke();
-
-        ctx.strokeStyle = '#E04F26'; ctx.lineWidth = 0.88;
+        ctx.strokeStyle = '#D95D39'; ctx.lineWidth = 0.72;
         ctx.beginPath(); ctx.moveTo(dragStart.x, dragStart.y); ctx.lineTo(dragCurr.x, dragCurr.y); ctx.stroke();
-
-        // White-ringed start anchor dot
-        ctx.beginPath(); ctx.arc(dragStart.x, dragStart.y, 1.7, 0, Math.PI * 2);
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(dragStart.x, dragStart.y, 1.4, 0, Math.PI * 2);
         ctx.fillStyle = '#FFFFFF'; ctx.fill();
-        ctx.lineWidth = 0.65; ctx.strokeStyle = '#E04F26'; ctx.stroke();
+        ctx.lineWidth = 0.55; ctx.strokeStyle = '#D95D39'; ctx.stroke();
 
         const ang = Math.atan2(dragCurr.y - dragStart.y, dragCurr.x - dragStart.x);
         drawScissorTip(ctx, dragCurr.x, dragCurr.y, ang);
@@ -1674,7 +1767,7 @@
     }
 
     // =========================================================================
-    // 9. UI UPDATES, 50/50 TOGGLE & PASS-THE-PHONE CHALLENGE
+    // 9. UI UPDATES, IDEAL CUT TOGGLE & PASS-THE-PHONE CHALLENGE
     // =========================================================================
     function updateAllUI() {
       const dateKey = formatDateKey(activeDate);
@@ -1700,7 +1793,7 @@
       if (challengeMode && challengeTarget) {
         chBanner.classList.remove('hidden');
         document.getElementById('challengeTargetText').textContent =
-          'Beat ' + challengeTarget.pctA.toFixed(1) + '% / ' + challengeTarget.pctB.toFixed(1) + '% in 3 fresh cuts';
+          'Beat ±' + challengeTarget.dev.toFixed(1) + '% avg error in 3 fresh tries';
       } else {
         chBanner.classList.add('hidden');
       }
@@ -1710,49 +1803,87 @@
         const badge = document.getElementById('badge-' + tier);
         const isActive = !challengeMode && !isCustomShapePractice && currentTier === tier;
         const entry = dayLog[tier];
+        const tInfo = getTierModeInfo(tier, activeDayIndex);
 
         tab.className = isActive
-          ? 'py-1.5 px-1 rounded-xl text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 bg-white text-[#1A1816] shadow-xs'
-          : 'py-1.5 px-1 rounded-xl text-xs font-semibold transition-all flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[#6B655E]';
+          ? 'py-1.5 px-1 rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 bg-white text-[#1A1816] shadow-xs'
+          : 'py-1.5 px-1 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center gap-0.5 text-[#6B655E]';
 
         if (entry && entry.completed && entry.best) {
           const m = getMedalMeta(entry.best.dev);
           badge.innerHTML = getMedalSVG(m.key, 11) + '<span>±' + entry.best.dev.toFixed(1) + '%</span>';
         } else {
-          badge.innerHTML = '';
+          badge.innerHTML = '<span style="color:' + (isActive ? '#D95D39' : '#8C857B') + '">' + tInfo.shortLabel + '</span>';
         }
       });
 
+      const modeInfo = getTierModeInfo(currentTier, activeDayIndex);
       document.getElementById('shapeTitle').textContent = currentShape.name;
+      document.getElementById('goalPill').textContent = modeInfo.shortLabel;
+
       const best = getBestCut();
-      document.getElementById('bestSplitReadout').textContent = best
-        ? best.pctA.toFixed(1) + '% / ' + best.pctB.toFixed(1) + '%'
-        : '—';
+      document.getElementById('bestLabelText').textContent = modeInfo.kind === 'quarter' ? 'Best Error' : 'Best Split';
+      if (best) {
+        document.getElementById('bestSplitReadout').textContent = best.isQuad
+          ? '±' + best.dev.toFixed(1) + '%'
+          : best.pctA.toFixed(1) + '% / ' + best.pctB.toFixed(1) + '%';
+      } else {
+        document.getElementById('bestSplitReadout').textContent = '—';
+      }
 
       const hintEl = document.getElementById('statusHint');
       const quickNext = document.getElementById('btnQuickNextCut');
-      if (cuts.length === 0) {
-        hintEl.textContent = 'Drag one straight line to split 50 / 50';
-        quickNext.classList.add('hidden'); quickNext.classList.remove('flex');
-      } else if (!isTierComplete) {
-        hintEl.textContent = 'Cut ' + cuts.length + ' of ' + MAX_CUTS + ' · drag again';
-        const showQ = !!activeDisplayCut;
-        quickNext.classList.toggle('hidden', !showQ);
-        quickNext.classList.toggle('flex', showQ);
+      const redoCut1 = document.getElementById('btnRedoCut1');
+
+      if (modeInfo.kind === 'quarter') {
+        if (isTierComplete) {
+          hintEl.textContent = best && getMedalMeta(best.dev).perfect
+            ? 'Exact 25% × 4 — Perfect Quartering'
+            : 'Complete · Best 25×4 quartering shown';
+          quickNext.classList.add('hidden'); quickNext.classList.remove('flex');
+          redoCut1.classList.add('hidden'); redoCut1.classList.remove('flex');
+        } else if (pendingCut1) {
+          hintEl.textContent = 'Cut 1 placed · drag Cut 2 across it for 4 quarters';
+          quickNext.classList.add('hidden'); quickNext.classList.remove('flex');
+          redoCut1.classList.remove('hidden'); redoCut1.classList.add('flex');
+        } else if (activeDisplayCut) {
+          hintEl.textContent = 'Try ' + cuts.length + ' of ' + MAX_CUTS + ' · drag to start next try';
+          quickNext.classList.remove('hidden'); quickNext.classList.add('flex');
+          redoCut1.classList.add('hidden'); redoCut1.classList.remove('flex');
+        } else {
+          hintEl.textContent = 'Draw 2 crossing cuts to make four 25% quarters';
+          quickNext.classList.add('hidden'); quickNext.classList.remove('flex');
+          redoCut1.classList.add('hidden'); redoCut1.classList.remove('flex');
+        }
       } else {
-        hintEl.textContent = best && getMedalMeta(best.dev).perfect
-          ? 'Exact 50.0% / 50.0% — Perfect Split'
-          : 'Complete · Best cut shown';
-        quickNext.classList.add('hidden'); quickNext.classList.remove('flex');
+        redoCut1.classList.add('hidden'); redoCut1.classList.remove('flex');
+        if (cuts.length === 0) {
+          hintEl.textContent = 'Drag one straight line to split ' + modeInfo.goalLabel;
+          quickNext.classList.add('hidden'); quickNext.classList.remove('flex');
+        } else if (!isTierComplete) {
+          hintEl.textContent = 'Cut ' + cuts.length + ' of ' + MAX_CUTS + ' · drag again for ' + modeInfo.goalLabel;
+          const showQ = !!activeDisplayCut;
+          quickNext.classList.toggle('hidden', !showQ);
+          quickNext.classList.toggle('flex', showQ);
+        } else {
+          hintEl.textContent = best && getMedalMeta(best.dev).perfect
+            ? 'Exact ' + modeInfo.goalLabel + ' — Perfect Split'
+            : 'Complete · Best cut shown';
+          quickNext.classList.add('hidden'); quickNext.classList.remove('flex');
+        }
       }
 
       for (let i = 0; i < MAX_CUTS; i++) {
         const chip = document.getElementById('chip-' + i);
+        const lbl = document.getElementById('chipLabel-' + i);
         const val = document.getElementById('chipVal-' + i);
+        lbl.textContent = modeInfo.kind === 'quarter' ? ('Try ' + (i + 1)) : ('Cut ' + (i + 1));
         const c = cuts[i];
         if (c) {
           const isBest = best && c === best;
-          val.textContent = c.pctA.toFixed(1) + ' / ' + c.pctB.toFixed(1);
+          val.textContent = c.isQuad
+            ? ('±' + c.dev.toFixed(1) + '%')
+            : (c.pctA.toFixed(1) + ' / ' + c.pctB.toFixed(1));
           val.className = isBest
             ? 'font-mono-num text-xs font-extrabold text-[#1A1816] mt-0.5 whitespace-nowrap'
             : 'font-mono-num text-xs font-bold text-[#6B655E] mt-0.5 whitespace-nowrap';
@@ -1767,27 +1898,51 @@
       }
 
       const panel = document.getElementById('tierActionPanel');
+      const nextBtn = document.getElementById('btnPrimaryNextTier');
+      const nextBtnText = document.getElementById('btnPrimaryNextTierText');
+
       if (isTierComplete && best) {
         panel.classList.remove('hidden');
         const m = getMedalMeta(best.dev);
         document.getElementById('tierMedalSlot').innerHTML = getMedalSVG(m.key, 20);
         document.getElementById('tierRankBadge').textContent = m.label;
         document.getElementById('tierRankBadge').style.color = m.color;
-        document.getElementById('tierSummaryLine').textContent =
-          best.pctA.toFixed(1) + '% / ' + best.pctB.toFixed(1) + '% (±' + best.dev.toFixed(1) + '%)';
-        document.getElementById('btnToggle5050Text').textContent = showSolution5050 ? 'Hide 50/50 Cut' : 'See 50/50 Cut';
+        document.getElementById('tierSummaryLine').textContent = best.isQuad
+          ? best.pcts.map(function(p) { return Math.round(p); }).join('/') + '% (±' + best.dev.toFixed(1) + '%)'
+          : best.pctA.toFixed(1) + '% / ' + best.pctB.toFixed(1) + '% (±' + best.dev.toFixed(1) + '%)';
+
+        const idealLbl = modeInfo.shortLabel;
+        document.getElementById('btnToggle5050Text').textContent = showSolution5050
+          ? ('Hide ' + idealLbl + ' Cut')
+          : ('See ' + idealLbl + ' Cut');
+
+        if (!challengeMode && !isCustomShapePractice) {
+          nextBtn.classList.remove('hidden');
+          nextBtn.classList.add('flex');
+          if (currentTier === 'Easy') {
+            const medInfo = getTierModeInfo('Medium', activeDayIndex);
+            nextBtnText.textContent = 'Next: Medium (' + medInfo.shortLabel + ')';
+          } else if (currentTier === 'Medium') {
+            nextBtnText.textContent = 'Next: Hard (25×4 Quarters)';
+          } else {
+            nextBtnText.textContent = 'View Daily Summary';
+          }
+        } else {
+          nextBtn.classList.add('hidden');
+          nextBtn.classList.remove('flex');
+        }
 
         const verdictEl = document.getElementById('challengeVerdict');
         if (challengeMode && challengeTarget) {
           verdictEl.classList.remove('hidden');
           if (best.dev < challengeTarget.dev - 0.01) {
-            verdictEl.textContent = 'Challenger wins — beat ' + challengeTarget.pctA.toFixed(1) + '% / ' + challengeTarget.pctB.toFixed(1) + '%';
+            verdictEl.textContent = 'Challenger wins — beat ±' + challengeTarget.dev.toFixed(1) + '%!';
             verdictEl.className = 'rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800';
           } else if (Math.abs(best.dev - challengeTarget.dev) <= 0.01) {
-            verdictEl.textContent = 'Dead tie at ' + best.pctA.toFixed(1) + '% / ' + best.pctB.toFixed(1) + '%';
+            verdictEl.textContent = 'Dead tie at ±' + best.dev.toFixed(1) + '% error';
             verdictEl.className = 'rounded-xl px-3 py-2 bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800';
           } else {
-            verdictEl.textContent = 'Original player holds the crown (' + challengeTarget.pctA.toFixed(1) + '% / ' + challengeTarget.pctB.toFixed(1) + '%)';
+            verdictEl.textContent = 'Original player holds the crown (±' + challengeTarget.dev.toFixed(1) + '%)';
             verdictEl.className = 'rounded-xl px-3 py-2 bg-[#F5F2EB] border border-[#E5E0D5] text-xs font-bold text-[#1A1816]';
           }
         } else {
@@ -1804,8 +1959,14 @@
       if (!best) return;
       showSolution5050 = !showSolution5050;
       if (showSolution5050) {
-        const exactD = findExact5050Offset(best.nx, best.ny);
-        solution5050Line = { nx: best.nx, ny: best.ny, d: exactD };
+        const modeInfo = getTierModeInfo(currentTier, activeDayIndex);
+        if (modeInfo.kind === 'quarter') {
+          solution5050Line = findExactQuarterCuts();
+        } else {
+          const targetA = best.pctA >= best.pctB ? modeInfo.targetHi : modeInfo.targetLo;
+          const exactD = findExactRatioOffset(best.nx, best.ny, targetA);
+          solution5050Line = { isQuad: false, nx: best.nx, ny: best.ny, d: exactD };
+        }
         SFX.tick();
       }
       updateAllUI();
@@ -1816,9 +1977,9 @@
       pauseAutoAdvance();
       const best = getBestCut();
       if (!best) return;
-      challengeTarget = { dev: best.dev, pctA: best.pctA, pctB: best.pctB };
+      challengeTarget = { dev: best.dev };
       loadTierPuzzle(currentTier, true, isCustomShapePractice ? currentShape : null);
-      showToast('Pass the phone — 3 fresh cuts to beat the score.');
+      showToast('Pass the phone — 3 fresh tries to beat the score.');
     }
 
     function exitChallengeMode() {
@@ -1828,7 +1989,7 @@
     }
 
     // =========================================================================
-    // 10. DAILY SUMMARY, SHARE TEXT & 1440x1040 RETINA PNG EXPORT
+    // 10. DAILY SUMMARY, SHARE TEXT & 1440x1020 PNG EXPORT
     // =========================================================================
     function openSummaryModal() {
       cancelAutoAdvance();
@@ -1844,6 +2005,7 @@
 
       ['Easy', 'Medium', 'Hard'].forEach(function(tier) {
         const shape = getShapeForDayIndex(activeDayIndex, tier);
+        const tInfo = getTierModeInfo(tier, activeDayIndex);
         const entry = dayLog[tier];
         const done = !!(entry && entry.completed && entry.best);
         const row = document.createElement('div');
@@ -1853,25 +2015,52 @@
           const b = entry.best;
           const m = getMedalMeta(b.dev);
           totalDev += b.dev; count++;
-          row.innerHTML =
-            '<div class="flex items-center justify-between text-xs">' +
-              '<div class="flex items-center gap-1.5 min-w-0">' +
-                getMedalSVG(m.key, 15) +
-                '<span class="font-bold text-[#1A1816]">' + tier + '</span>' +
-                '<span class="text-[#6B655E] truncate">· ' + shape.name + '</span>' +
+
+          if (b.isQuad) {
+            const p = b.pcts;
+            row.innerHTML =
+              '<div class="flex items-center justify-between text-xs">' +
+                '<div class="flex items-center gap-1.5 min-w-0">' +
+                  getMedalSVG(m.key, 15) +
+                  '<span class="font-bold text-[#1A1816]">' + tier + '</span>' +
+                  '<span class="font-mono-num text-[10px] text-[#D95D39] font-bold">25×4</span>' +
+                  '<span class="text-[#6B655E] truncate">· ' + shape.name + '</span>' +
+                '</div>' +
+                '<span class="font-mono-num font-bold text-[#1A1816] shrink-0">±' + b.dev.toFixed(1) + '%</span>' +
               '</div>' +
-              '<span class="font-mono-num font-bold text-[#1A1816] shrink-0">' + b.pctA.toFixed(1) + '% / ' + b.pctB.toFixed(1) + '%</span>' +
-            '</div>' +
-            '<div class="relative h-3.5 w-full rounded-full overflow-hidden flex bg-[#EFECE4]">' +
-              '<div style="width:' + b.pctA + '%" class="h-full bg-[#D95D39]"></div>' +
-              '<div style="width:' + b.pctB + '%" class="h-full bg-[#2B5B6C]"></div>' +
-              '<div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[2px] bg-white"></div>' +
-            '</div>';
+              '<div class="relative h-3.5 w-full rounded-full overflow-hidden flex bg-[#EFECE4]">' +
+                '<div style="width:' + p[0] + '%" class="h-full bg-[#D95D39]"></div>' +
+                '<div style="width:' + p[1] + '%" class="h-full bg-[#2B5B6C]"></div>' +
+                '<div style="width:' + p[2] + '%" class="h-full bg-[#D49A3A]"></div>' +
+                '<div style="width:' + p[3] + '%" class="h-full bg-[#4A7C59]"></div>' +
+                '<div class="absolute top-0 bottom-0 left-1/4 -translate-x-1/2 w-[1.5px] bg-white/90"></div>' +
+                '<div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[1.5px] bg-white/90"></div>' +
+                '<div class="absolute top-0 bottom-0 left-3/4 -translate-x-1/2 w-[1.5px] bg-white/90"></div>' +
+              '</div>';
+          } else {
+            const tickPos = b.pctA >= b.pctB ? tInfo.targetHi : tInfo.targetLo;
+            row.innerHTML =
+              '<div class="flex items-center justify-between text-xs">' +
+                '<div class="flex items-center gap-1.5 min-w-0">' +
+                  getMedalSVG(m.key, 15) +
+                  '<span class="font-bold text-[#1A1816]">' + tier + '</span>' +
+                  '<span class="font-mono-num text-[10px] text-[#D95D39] font-bold">' + tInfo.shortLabel + '</span>' +
+                  '<span class="text-[#6B655E] truncate">· ' + shape.name + '</span>' +
+                '</div>' +
+                '<span class="font-mono-num font-bold text-[#1A1816] shrink-0">' + b.pctA.toFixed(1) + '% / ' + b.pctB.toFixed(1) + '%</span>' +
+              '</div>' +
+              '<div class="relative h-3.5 w-full rounded-full overflow-hidden flex bg-[#EFECE4]">' +
+                '<div style="width:' + b.pctA + '%" class="h-full bg-[#D95D39]"></div>' +
+                '<div style="width:' + b.pctB + '%" class="h-full bg-[#2B5B6C]"></div>' +
+                '<div style="left:' + tickPos + '%" class="absolute top-0 bottom-0 -translate-x-1/2 w-[2px] bg-white"></div>' +
+              '</div>';
+          }
         } else {
           row.innerHTML =
             '<div class="flex items-center justify-between text-xs">' +
               '<div class="flex items-center gap-1.5 min-w-0">' +
                 '<span class="font-bold text-[#6B655E]">' + tier + '</span>' +
+                '<span class="font-mono-num text-[10px] text-[#A8A29E] font-bold">' + tInfo.shortLabel + '</span>' +
                 '<span class="text-[#A8A29E] truncate">· ' + shape.name + '</span>' +
               '</div>' +
               '<span class="font-mono-num text-[#A8A29E]">Not played</span>' +
@@ -1899,25 +2088,30 @@
       const dateKey = formatDateKey(activeDate);
       const dayLog = getSavedDayLog(dateKey);
       const data = loadData();
-      const lines = ['SPLITLES #' + (activeDayIndex + 1) + ' · ' + formatDisplayDate(activeDate)];
-      lines[0] = 'SPLITLE #' + (activeDayIndex + 1) + ' · ' + formatDisplayDate(activeDate);
+      const lines = ['SPLITLE #' + (activeDayIndex + 1) + ' · ' + formatDisplayDate(activeDate)];
       let totalDev = 0, count = 0;
 
       ['Easy', 'Medium', 'Hard'].forEach(function(tier) {
+        const tInfo = getTierModeInfo(tier, activeDayIndex);
         const entry = dayLog[tier];
         if (entry && entry.completed && entry.best) {
           const b = entry.best;
           const m = getMedalMeta(b.dev);
           totalDev += b.dev; count++;
-          const nA = Math.max(1, Math.min(9, Math.round(b.pctA / 10)));
-          const bar = '[' + '■'.repeat(nA) + '|' + '■'.repeat(10 - nA) + ']';
-          lines.push(m.glyph + ' ' + tier.padEnd(6, ' ') + ' ' + bar + ' ' + b.pctA.toFixed(1) + '/' + b.pctB.toFixed(1) + '%');
+          if (b.isQuad) {
+            const pStr = b.pcts.map(function(x) { return Math.round(x); }).join('/');
+            lines.push(m.glyph + ' ' + tier.padEnd(6, ' ') + ' [25×4] ' + pStr + '% (±' + b.dev.toFixed(1) + '%)');
+          } else {
+            const nA = Math.max(1, Math.min(9, Math.round(b.pctA / 10)));
+            const bar = '[' + '■'.repeat(nA) + '|' + '■'.repeat(10 - nA) + ']';
+            lines.push(m.glyph + ' ' + tier.padEnd(6, ' ') + ' ' + bar + ' ' + b.pctA.toFixed(1) + '/' + b.pctB.toFixed(1) + '% (' + tInfo.shortLabel + ')');
+          }
         } else {
-          lines.push('× ' + tier.padEnd(6, ' ') + ' [          ] —');
+          lines.push('× ' + tier.padEnd(6, ' ') + ' [' + tInfo.shortLabel + '] —');
         }
       });
 
-      if (count > 0) lines.push('Avg ±' + (totalDev / count).toFixed(1) + '% · Streak ' + (data.streak || 0) + 'd');
+      if (count > 0) lines.push('Avg ±' + (totalDev / count).toFixed(1) + '% · Streak ' + (data.streak || 0) + 'd · splitle.net');
       return lines.join('\n');
     }
 
@@ -1939,28 +2133,28 @@
     function downloadShareCardPNG() {
       const out = document.createElement('canvas');
       out.width = 1440;
-      out.height = 1040;
+      out.height = 1020;
       const c = out.getContext('2d');
       const dateKey = formatDateKey(activeDate);
       const dayLog = getSavedDayLog(dateKey);
       const data = loadData();
 
       c.fillStyle = '#F5F2EB';
-      c.fillRect(0, 0, 1440, 1040);
+      c.fillRect(0, 0, 1440, 1020);
 
       c.strokeStyle = '#1A1816';
-      c.lineWidth = 4;
-      roundRectPath(c, 48, 48, 1344, 944, 36);
+      c.lineWidth = 5;
+      roundRectPath(c, 48, 48, 1344, 924, 36);
       c.stroke();
 
       c.fillStyle = '#1A1816';
       c.font = '800 62px "Fraunces", Georgia, serif';
       c.textAlign = 'left';
-      c.fillText('SPLITLE #' + (activeDayIndex + 1), 104, 148);
+      c.fillText('SPLITLE #' + (activeDayIndex + 1), 104, 150);
 
       c.fillStyle = '#6B655E';
       c.font = '600 24px "JetBrains Mono", monospace';
-      c.fillText(formatDisplayDate(activeDate).toUpperCase() + '  ·  STREAK ' + (data.streak || 0) + 'D', 106, 194);
+      c.fillText(formatDisplayDate(activeDate).toUpperCase() + '  ·  STREAK ' + (data.streak || 0) + 'D', 106, 196);
 
       c.strokeStyle = '#D6D0C4';
       c.lineWidth = 2;
@@ -1970,6 +2164,7 @@
       ['Easy', 'Medium', 'Hard'].forEach(function(tier, idx) {
         const y = 278 + idx * 196;
         const shape = getShapeForDayIndex(activeDayIndex, tier);
+        const tInfo = getTierModeInfo(tier, activeDayIndex);
         const entry = dayLog[tier];
         const done = !!(entry && entry.completed && entry.best);
 
@@ -1982,7 +2177,7 @@
         c.fillStyle = '#1A1816';
         c.font = '700 32px "Fraunces", Georgia, serif';
         c.textAlign = 'left';
-        c.fillText(tier + ' · ' + shape.name, 144, y + 62);
+        c.fillText(tier + ' (' + tInfo.shortLabel + ') · ' + shape.name, 144, y + 62);
 
         if (done) {
           const b = entry.best;
@@ -1990,18 +2185,36 @@
           totalDev += b.dev; count++;
 
           c.fillStyle = m.color;
-          c.font = '700 30px "JetBrains Mono", monospace';
+          c.font = '700 28px "JetBrains Mono", monospace';
           c.textAlign = 'right';
-          c.fillText(m.glyph + '  ' + b.pctA.toFixed(1) + '% / ' + b.pctB.toFixed(1) + '%', 1296, y + 62);
+          const scoreLabel = b.isQuad
+            ? (m.glyph + '  ' + b.pcts.map(function(x) { return Math.round(x); }).join('/') + '% (±' + b.dev.toFixed(1) + '%)')
+            : (m.glyph + '  ' + b.pctA.toFixed(1) + '% / ' + b.pctB.toFixed(1) + '%');
+          c.fillText(scoreLabel, 1296, y + 62);
 
           const bx = 144, by = y + 96, bw = 1152, bh = 32;
           c.save();
           roundRectPath(c, bx, by, bw, bh, 16);
           c.clip();
-          const wA = bw * (b.pctA / 100);
-          c.fillStyle = '#D95D39'; c.fillRect(bx, by, wA, bh);
-          c.fillStyle = '#2B5B6C'; c.fillRect(bx + wA, by, bw - wA, bh);
-          c.fillStyle = '#FFFFFF'; c.fillRect(bx + bw / 2 - 2, by, 4, bh);
+          if (b.isQuad) {
+            let curX = bx;
+            for (let q = 0; q < 4; q++) {
+              const qw = bw * (b.pcts[q] / 100);
+              c.fillStyle = QUAD_FILLS[q];
+              c.fillRect(curX, by, qw + 1, bh);
+              curX += qw;
+            }
+            c.fillStyle = '#FFFFFF';
+            c.fillRect(bx + bw * 0.25 - 1.5, by, 3, bh);
+            c.fillRect(bx + bw * 0.50 - 1.5, by, 3, bh);
+            c.fillRect(bx + bw * 0.75 - 1.5, by, 3, bh);
+          } else {
+            const wA = bw * (b.pctA / 100);
+            const tickPct = b.pctA >= b.pctB ? tInfo.targetHi : tInfo.targetLo;
+            c.fillStyle = '#D95D39'; c.fillRect(bx, by, wA, bh);
+            c.fillStyle = '#2B5B6C'; c.fillRect(bx + wA, by, bw - wA, bh);
+            c.fillStyle = '#FFFFFF'; c.fillRect(bx + bw * (tickPct / 100) - 2, by, 4, bh);
+          }
           c.restore();
         } else {
           c.fillStyle = '#A8A29E';
@@ -2014,15 +2227,15 @@
       c.fillStyle = '#1A1816';
       c.font = '700 28px "JetBrains Mono", monospace';
       c.textAlign = 'left';
-      c.fillText(count > 0 ? 'AVG ERROR: ±' + (totalDev / count).toFixed(1) + '%' : 'DAILY 50/50 PUZZLE', 104, 932);
+      c.fillText(count > 0 ? 'AVG ERROR: ±' + (totalDev / count).toFixed(1) + '%' : 'DAILY SLICING PUZZLE', 104, 932);
 
       c.fillStyle = '#6B655E';
       c.font = '600 22px "Plus Jakarta Sans", sans-serif';
       c.textAlign = 'right';
-      c.fillText('SPLITLE · DAILY EDITION', 1336, 932);
+      c.fillText('SPLITLE.NET · DAILY EDITION', 1336, 932);
 
       const link = document.createElement('a');
-      link.download = 'splitle-daily-' + (activeDayIndex + 1) + '.png';
+      link.download = 'splitle-' + (activeDayIndex + 1) + '.png';
       link.href = out.toDataURL('image/png');
       document.body.appendChild(link);
       link.click();
@@ -2031,7 +2244,7 @@
     }
 
     // =========================================================================
-    // 11. ARCHIVE DRAWER, 405-SHAPE CATALOG, PAYWALL & MIDNIGHT AUTO-REFRESH
+    // 11. ARCHIVE DRAWER, PAYWALL, DATE PREVIEW & MIDNIGHT ROLLOVER
     // =========================================================================
     function openInfoModal() {
       const m = document.getElementById('infoModal');
@@ -2060,19 +2273,6 @@
       document.getElementById('archTabShapes').className = tab === 'shapes'
         ? 'py-1.5 rounded-xl text-xs font-bold bg-white text-[#1A1816] border border-[#E5E0D5]'
         : 'py-1.5 rounded-xl text-xs font-semibold text-[#6B655E] border border-transparent';
-      document.getElementById('catalogControls').classList.toggle('hidden', tab !== 'shapes');
-      renderArchiveDrawer();
-    }
-
-    function setCatalogFilter(tier) {
-      catalogFilter = tier;
-      ['All', 'Easy', 'Medium', 'Hard'].forEach(function(t) {
-        const btn = document.getElementById('catFilter-' + t);
-        if (!btn) return;
-        btn.className = t === tier
-          ? 'py-1 rounded-lg text-[10px] font-bold bg-[#1A1816] text-[#F5F2EB]'
-          : 'py-1 rounded-lg text-[10px] font-semibold bg-white text-[#6B655E] border border-[#E5E0D5]';
-      });
       renderArchiveDrawer();
     }
 
@@ -2122,27 +2322,16 @@
           list.appendChild(card);
         }
       } else {
-        const searchEl = document.getElementById('catalogSearch');
-        const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
         const todayIds = {};
         ['Easy', 'Medium', 'Hard'].forEach(function(t) { todayIds[getShapeForDayIndex(activeDayIndex, t).id] = true; });
 
-        const tiersToShow = catalogFilter === 'All' ? ['Easy', 'Medium', 'Hard'] : [catalogFilter];
-        let totalShown = 0;
-
-        tiersToShow.forEach(function(tier) {
-          const matches = ALL_SHAPES[tier].filter(function(sh) {
-            return !q || sh.name.toLowerCase().indexOf(q) !== -1;
-          });
-          if (matches.length === 0) return;
-          totalShown += matches.length;
-
+        ['Easy', 'Medium', 'Hard'].forEach(function(tier) {
           const section = document.createElement('div');
-          section.innerHTML = '<p class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#6B655E] px-1 mb-1.5">' + tier + ' · ' + matches.length + ' Shapes</p>';
+          section.innerHTML = '<p class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#6B655E] px-1 mb-1.5">' + tier + ' · 16 Handcrafted</p>';
           const grid = document.createElement('div');
           grid.className = 'grid grid-cols-2 gap-1.5';
 
-          matches.forEach(function(sh) {
+          HANDCRAFTED[tier].forEach(function(sh) {
             const isToday = !!todayIds[sh.id];
             const locked = !isToday && !unlocked;
             const btn = document.createElement('button');
@@ -2151,7 +2340,7 @@
               if (locked) openPaywallModal();
               else {
                 closeArchiveDrawer();
-                loadTierPuzzle(tier, false, sh);
+                loadTierPuzzle(tier, false, { id: sh.id, name: sh.name, smooth: sh.smooth, pts: sh.pts, difficulty: tier });
               }
             };
             btn.innerHTML =
@@ -2164,10 +2353,6 @@
           section.appendChild(grid);
           list.appendChild(section);
         });
-
-        if (totalShown === 0) {
-          list.innerHTML = '<p class="text-center text-xs text-[#6B655E] py-8">No silhouettes match "' + q + '"</p>';
-        }
       }
     }
 
@@ -2190,7 +2375,6 @@
     function resetToToday() {
       previewDayOffset = 0;
       activeDate = getLocalToday();
-      lastKnownTodayKey = formatDateKey(activeDate);
       activeDayIndex = getDayIndexForDate(activeDate);
       renderArchiveDrawer();
       selectTier('Easy');
@@ -2216,20 +2400,19 @@
       saveData(data);
       closePaywallModal();
       renderArchiveDrawer();
-      showToast(data.archiveUnlocked ? 'Splitle+ unlocked (Dev Preview)' : 'Splitle+ locked');
+      showToast(data.archiveUnlocked ? 'Archive unlocked (Dev Preview)' : 'Archive locked');
     }
 
     function checkMidnightRollover() {
-      const nowToday = getLocalToday();
-      const nowKey = formatDateKey(nowToday);
+      const nowKey = formatDateKey(getLocalToday());
       if (nowKey !== lastKnownTodayKey) {
         lastKnownTodayKey = nowKey;
         if (previewDayOffset === 0) {
-          activeDate = nowToday;
+          activeDate = getLocalToday();
           activeDayIndex = getDayIndexForDate(activeDate);
           closeSummaryModal();
           selectTier('Easy');
-          showToast('New daily Splitle puzzles are live!');
+          showToast('New daily Splitle is live!');
         }
       }
     }
@@ -2254,12 +2437,23 @@
     }
 
     // =========================================================================
-    // 12. ANTI-BLANK-CANVAS BOOTSTRAP & VISIBILITY ROLLOVER
+    // 12. ANTI-BLANK-CANVAS BOOTSTRAP
     // =========================================================================
     function bootApp() {
       updateCountdown();
       setInterval(updateCountdown, 1000);
-      selectTier('Easy');
+      window.addEventListener('focus', checkMidnightRollover);
+      document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) checkMidnightRollover();
+      });
+
+      const dayLog = getSavedDayLog(formatDateKey(activeDate));
+      let startTier = 'Easy';
+      if (dayLog.Easy && dayLog.Easy.completed) {
+        if (!dayLog.Medium || !dayLog.Medium.completed) startTier = 'Medium';
+        else startTier = 'Hard';
+      }
+      selectTier(startTier);
       resizeCanvas();
 
       if (typeof ResizeObserver !== 'undefined') {
@@ -2275,11 +2469,6 @@
 
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('load', resizeCanvas);
-    window.addEventListener('focus', checkMidnightRollover);
-    document.addEventListener('visibilitychange', function() {
-      if (!document.hidden) checkMidnightRollover();
-    });
-
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', bootApp);
     } else {
